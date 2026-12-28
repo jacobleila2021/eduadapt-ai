@@ -150,18 +150,21 @@ def apply_lesson(name: str, text: str, source_envelope: dict | None = None) -> N
     st.session_state.analytics = build_analytics_report(
         text, source_name=" ".join(h for h in grade_hints if h)
     )
-    # Electricity Gold Master is locked authoring — stamp it on upload so a
-    # buyer can open Mainstream / Visual without waiting on an LLM key.
+    # Gold Master Mainstream + Visual compose on upload — no LLM key required.
+    # Electricity uses the locked claim board; every other chapter uses LCE.
     try:
-        from engines.lesson_composition_engine.electricity_gold_master import (
-            compose_from_upload,
-        )
+        from engines.lesson_composition_engine.composer import compose_gold_from_upload
 
-        gold = compose_from_upload(text, topic="", filename=name)
+        gold = compose_gold_from_upload(
+            text,
+            topic="",
+            filename=name,
+            source_envelope=source_envelope,
+        )
         if gold:
             st.session_state.adaptations = gold
     except Exception:
-        logger.exception("Electricity Gold Master could not be stamped from this upload")
+        logger.exception("Gold Master could not be composed from this upload")
     close_workspace()
 
 
@@ -204,12 +207,13 @@ def handle_file_upload(uploaded_file) -> None:
         return
     st.session_state._processed_upload_key = fingerprint
     apply_lesson(uploaded_file.name, text, envelope.to_dict())
-    if isinstance(st.session_state.get("adaptations"), dict) and st.session_state.adaptations.get(
-        "_electricity_gold_master"
-    ):
+    packed = st.session_state.get("adaptations")
+    if isinstance(packed, dict) and packed.get("standard") and packed.get("visual"):
+        label = "Electricity Gold Master" if packed.get("_electricity_gold_master") else "Gold Master"
         st.success(
-            f"Loaded: **{uploaded_file.name}** — Electricity Gold Master is ready. "
-            "Open **Mainstream Support** or **Visual Learner Support**."
+            f"Loaded: **{uploaded_file.name}** — {label} is ready. "
+            "Open **Mainstream Support** or **Visual Learner Support** below. "
+            "You do not need Generate."
         )
     else:
         st.success(f"Loaded: **{uploaded_file.name}** ({len(text):,} characters)")
@@ -549,7 +553,16 @@ def render_dashboard() -> None:
 
     if st.session_state.lesson_text:
         st.markdown('<div class="workspace-card">', unsafe_allow_html=True)
-        st.subheader("3. Generate Adaptations")
+        if isinstance(st.session_state.adaptations, dict) and st.session_state.adaptations.get(
+            "standard"
+        ):
+            st.subheader("3. Gold Master is ready")
+            st.caption(
+                "Mainstream Support and Visual Learner Support are already composed from this upload. "
+                "Open them in step 4. Generate is optional if you want the rest of the set with an API key."
+            )
+        else:
+            st.subheader("3. Generate Adaptations")
         col_generate, col_clear = st.columns([2, 1])
         with col_generate:
             can_generate = bool(

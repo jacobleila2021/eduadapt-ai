@@ -1624,6 +1624,7 @@ def compose_adaptations_from_clg(
     from engines.lesson_composition_engine.canonical import (
         PRESENTATION_LENSES,
         augment_support_version,
+        author_visual_fork,
         build_canonical_lesson,
         derive_presentation_adaptation,
         extract_essential_learning_core,
@@ -1646,6 +1647,11 @@ def compose_adaptations_from_clg(
     )
     if electricity_gold_applies(intelligence, clg_work):
         canonical = stamp_mainstream(canonical)
+    else:
+        lce_std = dict(canonical.get("lce") or {})
+        lce_std["gold_standard"] = True
+        lce_std["pedagogy_sequence"] = "explanation_then_diagram"
+        canonical["lce"] = lce_std
     core = extract_essential_learning_core(canonical, intelligence)
     frozen = freeze_canonical(canonical, core)
 
@@ -1765,6 +1771,8 @@ def compose_adaptations_from_clg(
             out[vid] = augment_support_version(frozen, core, intelligence, vid)
         elif vid == "visual" and electricity_gold_applies(intelligence, clg_work):
             out[vid] = stamp_visual(frozen, core)
+        elif vid == "visual":
+            out[vid] = author_visual_fork(frozen, core)
         elif vid in PRESENTATION_LENSES:
             out[vid] = derive_presentation_adaptation(frozen, core, vid)
         else:
@@ -1811,7 +1819,120 @@ def compose_adaptations_from_clg(
         out["_adaptation_similarity"] = adaptation_similarity_report(out)
     except Exception:  # noqa: BLE001
         pass
+    out["_gold_master"] = {
+        "id": str(
+            (out.get("_electricity_gold_master") or {}).get("id")
+            or intelligence.get("topic")
+            or "upload"
+        ),
+        "forks": ["standard", "visual"],
+        "source": (
+            "electricity_locked"
+            if electricity_gold_applies(intelligence, clg_work)
+            else "lce_upload"
+        ),
+    }
     return out
+
+
+def compose_gold_from_upload(
+    lesson_text: str = "",
+    *,
+    topic: str = "",
+    filename: str = "",
+    source_envelope: Mapping[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Compose Gold Master Mainstream + Visual from an upload, without an LLM.
+
+    Electricity uses the locked claim board. Every other readable upload is
+    composed from the source claims through LCE.
+    """
+    text = str(lesson_text or "").strip()
+    if not text:
+        return None
+    from engines.lesson_composition_engine.electricity_gold_master import (
+        compose_from_upload as electricity_from_upload,
+    )
+
+    locked = electricity_from_upload(text, topic=topic, filename=filename)
+    if locked:
+        return locked
+
+    envelope = dict(source_envelope or {})
+    envelope.setdefault("text", text)
+    envelope.setdefault("filename", filename or envelope.get("filename") or "")
+    if not envelope.get("blocks"):
+        envelope["blocks"] = [
+            {"block_id": "src", "kind": "paragraph", "text": text}
+        ]
+    from pathlib import Path
+
+    from engines.lesson_composition_engine.vocab_quality import clean_topic
+    from engines.universal_lesson.profile import build_universal_lesson_profile
+
+    profile = build_universal_lesson_profile(envelope)
+    file_topic = re.sub(
+        r"\s+",
+        " ",
+        Path(filename or envelope.get("filename") or "").stem.replace("_", " "),
+    ).strip()
+    file_topic = re.sub(
+        r"\b(ncert|cbse|class|grade|chapter|pdf)\s*\d*\b",
+        " ",
+        file_topic,
+        flags=re.I,
+    )
+    file_topic = re.sub(r"\s+", " ", file_topic).strip()
+    profile_topic = str(profile.topic or "").strip()
+    if topic.strip():
+        chosen_topic = topic.strip()
+    elif file_topic and len(file_topic.split()) <= 8 and "." not in file_topic:
+        chosen_topic = file_topic
+    elif profile_topic and len(profile_topic.split()) <= 8 and "." not in profile_topic:
+        chosen_topic = profile_topic
+    else:
+        chosen_topic = file_topic or profile_topic.split(".")[0][:80]
+    chosen_topic = clean_topic(chosen_topic, fallback=file_topic or "Lesson")
+    claims: list[str] = []
+    for row in profile.claim_ledger or []:
+        bit = str(row.get("text") if isinstance(row, dict) else getattr(row, "text", "") or "")
+        if bit.strip():
+            claims.append(bit.strip())
+    concepts = []
+    for row in profile.concepts or []:
+        name = str(
+            (row.get("concept") if isinstance(row, dict) else "")
+            or (row.get("name") if isinstance(row, dict) else "")
+            or ""
+        ).strip()
+        if name:
+            concepts.append({"name": name, "explanation": ""})
+    clg = {
+        "topic": chosen_topic,
+        "subject_key": "science",
+        "source_text": text,
+        "source_filename": filename,
+        "filename": filename,
+        "claim_texts": claims,
+        "facts": [{"text": c} for c in claims[:24]],
+        "core_concepts": concepts,
+        "vocabulary": [
+            {"term": str(v.get("term") or ""), "definition": ""}
+            for v in (profile.vocabulary or [])
+            if isinstance(v, dict) and str(v.get("term") or "").strip()
+        ],
+        "examples": [
+            str(e.get("example") or "")
+            for e in (profile.examples or [])
+            if isinstance(e, dict)
+        ],
+        "assessment_outcomes": [
+            {"prompt": str(a.get("question") or "")}
+            for a in (profile.assessment_opportunities or [])
+            if isinstance(a, dict) and str(a.get("question") or "").strip()
+        ],
+    }
+    return compose_adaptations_from_clg(clg)
 
 
 def compose_lesson_package(*args: Any, **kwargs: Any) -> Any:

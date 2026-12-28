@@ -38,6 +38,7 @@ def compose_adaptation_from_board(
     from engines.lesson_composition_engine.canonical import (
         PRESENTATION_LENSES,
         augment_support_version,
+        author_visual_fork,
         build_canonical_lesson,
         derive_presentation_adaptation,
         extract_essential_learning_core,
@@ -63,6 +64,8 @@ def compose_adaptation_from_board(
         return augment_support_version(frozen, core, board, version_id)
     if version_id == "visual" and electricity_gold_applies(board):
         return stamp_visual(frozen, core)
+    if version_id == "visual":
+        return author_visual_fork(frozen, core)
     if version_id in PRESENTATION_LENSES:
         return derive_presentation_adaptation(frozen, core, version_id)
     return frozen

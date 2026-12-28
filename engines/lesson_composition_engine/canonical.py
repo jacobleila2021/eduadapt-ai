@@ -1747,6 +1747,76 @@ _PROFILE_FRAMES: dict[str, dict[str, str]] = {
 }
 
 
+def author_visual_fork(
+    frozen: Mapping[str, Any],
+    core: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Gold Master Visual: diagram first, then the same locked claims.
+
+    Not a clone+wrap. Sequence and load change; curriculum hash stays.
+    The ``visual`` role is outside the canonical role sequence, so fidelity
+    still sees introduction → concept → worked example → practice in order.
+    """
+    page = copy.deepcopy(dict(frozen))
+    topic = str(page.get("topic") or core.get("topic") or "this lesson")
+    concepts = [str(c).strip() for c in (core.get("concepts") or []) if str(c).strip()]
+    claims = [str(c).strip() for c in (core.get("claims") or []) if str(c).strip()]
+    svg = str(page.get("svg_diagram") or page.get("flowchart_svg") or "")
+    names = ", ".join(concepts[:4]) if concepts else topic.lower()
+    sections = [dict(s) for s in (page.get("sections") or []) if isinstance(s, dict)]
+    rest = [s for s in sections if str(s.get("role") or "") != "visual"]
+
+    lead_bits: list[str] = []
+    if svg.startswith("<svg"):
+        lead_bits.append(
+            f"The labelled diagram for {topic.lower()} is the lesson. "
+            f"Trace {names} in the order they are marked, then read the paragraphs below."
+        )
+    else:
+        lead_bits.append(
+            f"Start with the shape of {topic.lower()}: {names}. "
+            "Hold that map while each idea below names one part of it."
+        )
+    lead_bits.extend(claims[:2])
+    visual_sec: dict[str, Any] = {
+        "title": topic,
+        "role": "visual",
+        "body": " ".join(bit.rstrip(".") + "." for bit in lead_bits if bit),
+    }
+    if svg.startswith("<svg"):
+        visual_sec["svg"] = svg
+
+    for row in rest:
+        if str(row.get("role") or "") != "introduction":
+            continue
+        follow = claims[2:4] or claims[:2]
+        follow_text = " ".join(s.rstrip(".") + "." for s in follow if s)
+        row["body"] = (
+            f"Those labels are the science of {topic.lower()}. {follow_text}"
+        ).strip()
+        break
+
+    page["sections"] = [visual_sec] + rest
+    page["big_idea"] = (
+        f"Read the labelled diagram of {topic.lower()} first, then match each "
+        "mark to the idea it names."
+    )
+    page["title"] = f"{topic} — Visual"
+    lce = dict(page.get("lce") or {})
+    lce["version_id"] = "visual"
+    lce["pedagogy_sequence"] = "visual_first"
+    lce["gold_master_fork"] = True
+    lce["derived_from_canonical"] = True
+    lce["presentation_only"] = True
+    lce["master_lesson_inherited"] = True
+    lce["learner_theory_only"] = True
+    lce["concepts"] = list(concepts)
+    lce.pop("canonical", None)
+    page["lce"] = lce
+    page["presentation"] = {"visual_first": True, "colour_coding": True, "icons": True}
+    return page
+
+
 def derive_presentation_adaptation(
     frozen: Mapping[str, Any],
     core: Mapping[str, Any],
