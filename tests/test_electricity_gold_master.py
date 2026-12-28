@@ -16,6 +16,7 @@ from engines.lesson_composition_engine.electricity_gold_master import (
     claim_board_hash,
     circuit_primary_svg,
     circuit_secondary_svg,
+    compose_from_upload,
     locked_claim_board,
     merge_locked_board,
     stamp_mainstream,
@@ -156,6 +157,18 @@ def test_visual_is_not_a_simplified_clone():
     assert "Follow the current around this loop" not in std_text
     assert "176 Ω" in vis_text or "176" in vis_text
     assert "1100" in std_text
+
+
+def test_compose_from_upload_stamps_gold_without_llm():
+    pkg = compose_from_upload(
+        "A torch needs a complete circuit.",
+        filename="NCERT_Class10_Electricity.pdf",
+    )
+    assert pkg is not None
+    assert pkg.get("_electricity_gold_master", {}).get("id") == GOLD_MASTER_ID
+    assert pkg["standard"]["sections"][0]["role"] == "introduction"
+    assert pkg["visual"]["sections"][0]["role"] == "visual"
+    assert compose_from_upload("Rain fills the pond.", filename="water_cycle.pdf") is None
 
 
 def test_gold_master_does_not_claim_force_and_pressure():

@@ -244,6 +244,8 @@ def applies(board: Mapping[str, Any] | None = None, clg: Mapping[str, Any] | Non
             str(board.get("source_text") or ""),
             str(clg.get("source_text") or ""),
             " ".join(str(c) for c in (clg.get("claim_texts") or [])),
+            str(board.get("source_filename") or clg.get("source_filename") or ""),
+            str(board.get("filename") or clg.get("filename") or ""),
         ]
     )
     if is_magnetism_topic(topic, blob):
@@ -251,7 +253,7 @@ def applies(board: Mapping[str, Any] | None = None, clg: Mapping[str, Any] | Non
     packed = f"{topic} {blob}".lower()
     if not any(marker in packed for marker in _CHAPTER_MARKERS):
         return False
-    return is_electricity_topic(topic, blob)
+    return is_electricity_topic(topic, packed)
 
 
 def _dedupe_texts(items: list[str], *, limit: int = 24) -> list[str]:
@@ -836,3 +838,35 @@ def apply_electricity_gold_master(
         "forks": ["standard", "visual"],
     }
     return adaptations
+
+
+def compose_from_upload(
+    lesson_text: str = "",
+    *,
+    topic: str = "",
+    filename: str = "",
+) -> dict[str, Any] | None:
+    """Compose the locked Electricity Gold Master from an upload, without an LLM.
+
+    Returns None when the file is not the Electricity chapter.
+    """
+    probe = {
+        "topic": topic or filename,
+        "source_text": lesson_text,
+        "source_filename": filename,
+    }
+    if not applies(probe):
+        return None
+    from engines.lesson_composition_engine.composer import compose_adaptations_from_clg
+
+    clg = {
+        "topic": GOLD_MASTER_TOPIC,
+        "subject_key": "science",
+        "source_text": lesson_text or "\n".join(LOCKED_CLAIMS),
+        "source_filename": filename,
+        "claim_texts": list(LOCKED_CLAIMS),
+        "facts": [{"text": c} for c in LOCKED_CLAIMS],
+        "core_concepts": [{"name": n, "explanation": d} for n, d in ELECTRICITY_TERMS],
+        "vocabulary": [{"term": n, "definition": d} for n, d in ELECTRICITY_TERMS],
+    }
+    return compose_adaptations_from_clg(clg)

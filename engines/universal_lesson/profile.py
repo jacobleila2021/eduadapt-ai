@@ -236,6 +236,12 @@ def build_universal_lesson_profile(
     if upload_hint and "acid" in upload_hint.lower() and "salt" in upload_hint.lower():
         if "salt" not in topic.lower():
             topic = "Acids, Bases and Salts"
+    if upload_hint and any(
+        k in upload_hint.lower()
+        for k in ("electricity", "ohm", "electric circuit", "electric current")
+    ):
+        if "electric" not in topic.lower() and "ohm" not in topic.lower():
+            topic = "Electricity"
 
     # Concepts must be teachable phrases, not raw frequency words. Counting
     # single words split "The Water Cycle" into the junk concepts "water" and
