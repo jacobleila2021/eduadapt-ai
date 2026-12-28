@@ -249,7 +249,14 @@ def load_sample_lesson() -> None:
         return
     st.session_state._processed_upload_key = f"{SAMPLE_LESSON_PATH.name}:sample"
     apply_lesson(SAMPLE_LESSON_PATH.name, text, envelope.to_dict())
-    st.success(f"Loaded: **{SAMPLE_LESSON_PATH.name}** ({len(text):,} characters)")
+    packed = st.session_state.get("adaptations")
+    if isinstance(packed, dict) and packed.get("standard") and packed.get("visual"):
+        st.success(
+            f"Loaded: **{SAMPLE_LESSON_PATH.name}** — Gold Master is ready. "
+            "Open **Mainstream Support** or **Visual Learner Support**. You do not need Generate."
+        )
+    else:
+        st.success(f"Loaded: **{SAMPLE_LESSON_PATH.name}** ({len(text):,} characters)")
 
 
 def run_generation() -> None:
@@ -301,6 +308,30 @@ def run_generation() -> None:
                 st.session_state.adaptations.setdefault("_meta", {})[
                     "pipeline_result"
                 ] = result_envelope
+                try:
+                    from engines.lesson_composition_engine.composer import (
+                        compose_gold_from_upload,
+                    )
+
+                    gold = compose_gold_from_upload(
+                        st.session_state.lesson_text,
+                        topic="",
+                        filename=str(st.session_state.get("upload_name") or ""),
+                        source_envelope=st.session_state.get("source_envelope"),
+                    )
+                    if gold:
+                        for key in (
+                            "standard",
+                            "visual",
+                            "_gold_master",
+                            "_electricity_gold_master",
+                            "_lesson_wall",
+                            "_canonical",
+                        ):
+                            if gold.get(key) is not None:
+                                st.session_state.adaptations[key] = gold[key]
+                except Exception:
+                    logger.exception("Gold Master could not be re-stamped after Generate")
             st.session_state.vlie_package = vlie_result.get("package")
             st.session_state.vlie_run_id = vlie_result.get("run_id")
             st.session_state.quality = quality_report(st.session_state.adaptations)

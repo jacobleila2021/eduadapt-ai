@@ -1825,6 +1825,9 @@ def compose_adaptations_from_clg(
             or intelligence.get("topic")
             or "upload"
         ),
+        "topic": str(intelligence.get("topic") or clg_work.get("topic") or ""),
+        "subject": str(intelligence.get("subject") or clg_work.get("subject_key") or "general"),
+        "claim_board_hash": str(core.get("hash") or ""),
         "forks": ["standard", "visual"],
         "source": (
             "electricity_locked"
@@ -1842,10 +1845,10 @@ def compose_gold_from_upload(
     filename: str = "",
     source_envelope: Mapping[str, Any] | None = None,
 ) -> dict[str, Any] | None:
-    """Compose Gold Master Mainstream + Visual from an upload, without an LLM.
+    """Compose Gold Master Mainstream + Visual from any uploaded chapter.
 
-    Electricity uses the locked claim board. Every other readable upload is
-    composed from the source claims through LCE.
+    Electricity uses the locked claim board. Every other readable upload —
+    any subject — is composed from the source claims through LCE. No LLM.
     """
     text = str(lesson_text or "").strip()
     if not text:
@@ -1893,6 +1896,14 @@ def compose_gold_from_upload(
     else:
         chosen_topic = file_topic or profile_topic.split(".")[0][:80]
     chosen_topic = clean_topic(chosen_topic, fallback=file_topic or "Lesson")
+    from engines.subject_intelligence_framework.subject_profile import (
+        detect_subject_from_text,
+    )
+
+    detected = detect_subject_from_text(
+        text, filename=filename, topic=chosen_topic
+    )
+    subject_key = str(detected.subject_key or "general")
     claims: list[str] = []
     for row in profile.claim_ledger or []:
         bit = str(row.get("text") if isinstance(row, dict) else getattr(row, "text", "") or "")
@@ -1906,10 +1917,16 @@ def compose_gold_from_upload(
             or ""
         ).strip()
         if name:
-            concepts.append({"name": name, "explanation": ""})
+            explanation = ""
+            needle = name.lower()
+            for claim in claims:
+                if needle in claim.lower():
+                    explanation = claim
+                    break
+            concepts.append({"name": name, "explanation": explanation})
     clg = {
         "topic": chosen_topic,
-        "subject_key": "science",
+        "subject_key": subject_key,
         "source_text": text,
         "source_filename": filename,
         "filename": filename,

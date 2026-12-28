@@ -1354,6 +1354,7 @@ def extract_essential_learning_core(
             r for r in MASTER_CONTRACT_ROLES if r in roles_present
         ],
         "role_sequence": [r for r in CANONICAL_ROLE_SEQUENCE if r in roles_present],
+        "subject": str(board.get("subject") or board.get("subject_key") or ""),
     }
     core["hash"] = hashlib.sha256(
         json.dumps(
@@ -1792,7 +1793,7 @@ def author_visual_fork(
         follow = claims[2:4] or claims[:2]
         follow_text = " ".join(s.rstrip(".") + "." for s in follow if s)
         row["body"] = (
-            f"Those labels are the science of {topic.lower()}. {follow_text}"
+            f"Those labels are {topic.lower()} on this page. {follow_text}"
         ).strip()
         break
 
