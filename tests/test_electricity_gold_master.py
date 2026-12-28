@@ -171,6 +171,40 @@ def test_compose_from_upload_stamps_gold_without_llm():
     assert compose_from_upload("Rain fills the pond.", filename="water_cycle.pdf") is None
 
 
+def test_gold_master_does_not_claim_metals_conductors_of_electricity():
+    metals = {
+        "topic": "Metals and Non-metals",
+        "verified_claims": [
+            "Metals are usually shiny, malleable, ductile, and good conductors of heat and electricity.",
+        ],
+        "source_text": (
+            "Metals are elements that are usually shiny, malleable, ductile, "
+            "and good conductors of heat and electricity."
+        ),
+    }
+    assert not applies(metals)
+    out = compose_adaptations_from_clg(
+        {
+            **metals,
+            "subject_key": "science",
+            "claim_texts": metals["verified_claims"],
+            "core_concepts": [
+                {"name": "Malleability", "explanation": "Malleability lets metals be hammered into sheets."},
+                {"name": "Ductility", "explanation": "Ductility lets metals be drawn into wires."},
+            ],
+            "facts": [],
+            "vocabulary": [],
+            "assessment_outcomes": [],
+        }
+    )
+    assert not out.get("_electricity_gold_master")
+    wall = " ".join(
+        str(c.get("title") or "") + " " + str(c.get("idea") or "")
+        for c in (out.get("_lesson_wall") or [])
+    ).lower()
+    assert "malleab" in wall
+
+
 def test_gold_master_does_not_claim_force_and_pressure():
     assert not applies(
         {

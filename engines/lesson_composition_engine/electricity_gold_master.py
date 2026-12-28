@@ -17,14 +17,12 @@ from typing import Any, Mapping
 from engines.lesson_composition_engine.publisher_style_guide import CREAM, TEAL
 from engines.lesson_composition_engine.vocab_quality import (
     ELECTRICITY_TERMS,
-    is_electricity_topic,
     is_magnetism_topic,
 )
 
-# Topic/claim markers that mean the Electricity chapter — not a lone
-# "resistance" mention in Force and Pressure or materials science.
+# Body markers for the Electricity chapter — not a lone "electricity"
+# (Metals are "conductors of electricity") or "resistance" (Force and Pressure).
 _CHAPTER_MARKERS = (
-    "electricity",
     "ohm",
     "electric circuit",
     "electric current",
@@ -35,6 +33,21 @@ _CHAPTER_MARKERS = (
     "voltmeter",
     "series combination",
     "parallel combination",
+)
+_TOPIC_MARKERS = (
+    "electricity",
+    "ohm",
+    "electric circuit",
+    "electric current",
+)
+_NOT_THIS_CHAPTER = (
+    "malleab",
+    "ductil",
+    "non-metal",
+    "nonmetal",
+    "lustre",
+    "luster",
+    "sonorous",
 )
 
 # Existing golden-SVG ink (matches water-cycle / circuit exemplars).
@@ -251,9 +264,22 @@ def applies(board: Mapping[str, Any] | None = None, clg: Mapping[str, Any] | Non
     if is_magnetism_topic(topic, blob):
         return False
     packed = f"{topic} {blob}".lower()
-    if not any(marker in packed for marker in _CHAPTER_MARKERS):
+    if any(k in packed for k in _NOT_THIS_CHAPTER) and not any(
+        k in packed for k in ("ohm", "electric circuit", "potential difference")
+    ):
         return False
-    return is_electricity_topic(topic, packed)
+    heading = " ".join(
+        [
+            topic,
+            str(board.get("source_filename") or ""),
+            str(clg.get("source_filename") or ""),
+            str(board.get("filename") or ""),
+            str(clg.get("filename") or ""),
+        ]
+    ).lower()
+    if any(k in heading for k in _TOPIC_MARKERS):
+        return True
+    return any(marker in packed for marker in _CHAPTER_MARKERS)
 
 
 def _dedupe_texts(items: list[str], *, limit: int = 24) -> list[str]:
