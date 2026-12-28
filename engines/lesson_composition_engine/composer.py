@@ -1517,6 +1517,14 @@ def _diagrams_from_board(board: Mapping[str, Any], clg: Mapping[str, Any]) -> tu
 
     topic = str(board.get("topic") or clg.get("topic") or "Lesson")
     subject = str(board.get("subject") or clg.get("subject_key") or "general")
+    from engines.lesson_composition_engine.electricity_gold_master import (
+        applies as electricity_gold_applies,
+        circuit_primary_svg,
+        circuit_secondary_svg,
+    )
+
+    if electricity_gold_applies(board, clg):
+        return circuit_primary_svg(), circuit_secondary_svg()
     claims = [str(c) for c in (board.get("verified_claims") or []) if str(c).strip()]
     concept_names = [
         str(c.get("name") or "").strip()
@@ -1570,10 +1578,20 @@ def compose_adaptations_from_clg(
     )
     if artifacts_early:
         clg_seed["stem_artifacts"] = artifacts_early
+    from engines.lesson_composition_engine.electricity_gold_master import (
+        GOLD_MASTER_ID,
+        claim_board_hash,
+        merge_locked_board_if_electricity,
+        stamp_mainstream,
+        stamp_visual,
+        applies as electricity_gold_applies,
+    )
+
     intelligence = dict(
         board
         or build_lesson_intelligence_board(clg_seed, uli=uli, sif=sif, uvie=uvie)
     )
+    intelligence = merge_locked_board_if_electricity(intelligence)
     artifacts = list(
         stem_artifacts
         or intelligence.get("stem_artifacts")
@@ -1626,6 +1644,8 @@ def compose_adaptations_from_clg(
         concept_map_svg=secondary_svg or primary_svg,
         stem_artifacts=artifacts,
     )
+    if electricity_gold_applies(intelligence, clg_work):
+        canonical = stamp_mainstream(canonical)
     core = extract_essential_learning_core(canonical, intelligence)
     frozen = freeze_canonical(canonical, core)
 
@@ -1743,6 +1763,8 @@ def compose_adaptations_from_clg(
             out[vid] = copy.deepcopy(frozen)
         elif vid in {"teacher", "parent"}:
             out[vid] = augment_support_version(frozen, core, intelligence, vid)
+        elif vid == "visual" and electricity_gold_applies(intelligence, clg_work):
+            out[vid] = stamp_visual(frozen, core)
         elif vid in PRESENTATION_LENSES:
             out[vid] = derive_presentation_adaptation(frozen, core, vid)
         else:
@@ -1773,6 +1795,12 @@ def compose_adaptations_from_clg(
         "frozen": True,
         "gold_standard": "standard",
     }
+    if electricity_gold_applies(intelligence, clg_work):
+        out["_electricity_gold_master"] = {
+            "id": GOLD_MASTER_ID,
+            "claim_board_hash": claim_board_hash(),
+            "forks": ["standard", "visual"],
+        }
     # Curriculum fidelity — hard gate: identical curriculum in every version.
     out["_curriculum_fidelity"] = validate_curriculum_fidelity(core, out)
 

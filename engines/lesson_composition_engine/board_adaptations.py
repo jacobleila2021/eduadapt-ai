@@ -44,15 +44,25 @@ def compose_adaptation_from_board(
         freeze_canonical,
     )
 
+    from engines.lesson_composition_engine.electricity_gold_master import (
+        applies as electricity_gold_applies,
+        stamp_mainstream,
+        stamp_visual,
+    )
+
     canonical = build_canonical_lesson(
         board, flowchart_svg=flowchart_svg, concept_map_svg=concept_map_svg
     )
+    if electricity_gold_applies(board):
+        canonical = stamp_mainstream(canonical)
     core = extract_essential_learning_core(canonical, board)
     frozen = freeze_canonical(canonical, core)
     if version_id == "standard":
         return frozen
     if version_id in {"teacher", "parent"}:
         return augment_support_version(frozen, core, board, version_id)
+    if version_id == "visual" and electricity_gold_applies(board):
+        return stamp_visual(frozen, core)
     if version_id in PRESENTATION_LENSES:
         return derive_presentation_adaptation(frozen, core, version_id)
     return frozen
