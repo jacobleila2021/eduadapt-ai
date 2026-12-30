@@ -1344,6 +1344,16 @@ def render_lesson(data: Any, spec_id: str | None = None) -> None:
     visual_concepts = [c for c in visual_concepts if c][:10]
 
     # Diagram first (every adaptation), then Lesson Wall — the content to know.
+    # Gold Master forks are fully authored: the learner must read those sections,
+    # not a cloned wall wrap.
+    gold_page = bool(
+        ((lesson.get("lce") or {}) if isinstance(lesson.get("lce"), dict) else {}).get(
+            "gold_master"
+        )
+        or ((lesson.get("lce") or {}) if isinstance(lesson.get("lce"), dict) else {}).get(
+            "gold_master_fork"
+        )
+    )
     rendered_diagram = _render_lesson_diagram(lesson)
     if not rendered_diagram:
         from study_diagram_builder import resolve_study_diagram_svg
@@ -1353,7 +1363,7 @@ def render_lesson(data: Any, spec_id: str | None = None) -> None:
         _render_svg(resolve_study_diagram_svg(lesson))
 
     wall_heading = _LESSON_WALL_HEADINGS.get(spec_id or "")
-    if wall_heading:
+    if wall_heading and not gold_page:
         _render_lesson_wall_cards(lesson, heading=wall_heading)
 
     for idx, section in enumerate(sections):
@@ -1394,7 +1404,8 @@ def render_lesson(data: Any, spec_id: str | None = None) -> None:
             continue
         # Parent / student lesson walls lead with cards — skip repeating the same
         # theory paragraphs underneath (questions & summary still show).
-        if wall_heading and role in {"concept", "introduction", "worked_example"}:
+        # Gold Master pages keep the authored sequence visible.
+        if wall_heading and not gold_page and role in {"concept", "introduction", "worked_example"}:
             continue
         raw_title = section.get("title", "") or f"Section {idx + 1}"
         body = section.get("body", "")
@@ -1440,6 +1451,12 @@ def render_lesson(data: Any, spec_id: str | None = None) -> None:
                     bullet_mode=bullet_mode,
                 )
             st.markdown(card, unsafe_allow_html=True)
+
+    pack = lesson.get("gold_practice") if isinstance(lesson.get("gold_practice"), dict) else None
+    if pack and spec_id not in {"teacher", "parent", "vocabulary", "worksheet"}:
+        from gold_practice_ui import render_gold_practice
+
+        render_gold_practice(pack, spec_id or "lesson")
 
     if spec_id == "teacher":
         _render_teacher_answer_key(lesson)

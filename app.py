@@ -33,7 +33,7 @@ try:
     # Heavy VLIE / generator imports are deferred until Generate is clicked so
     # Streamlit Cloud can paint the dashboard even if optional STEM deps are absent.
     _startup_stage = "analytics"
-    from analytics_engine import build_analytics_report
+    from analytics_engine import build_analytics_report, enrich_lesson_identity
     _startup_stage = "document export"
     from docx_exporter import build_zip_bundle
     _startup_stage = "document ingestion"
@@ -150,7 +150,7 @@ def apply_lesson(name: str, text: str, source_envelope: dict | None = None) -> N
     st.session_state.analytics = build_analytics_report(
         text, source_name=" ".join(h for h in grade_hints if h)
     )
-    # Gold Master Mainstream + Visual compose on upload — no LLM key required.
+    # Gold Master forks compose on upload — no LLM key required.
     # Electricity uses the locked claim board; every other chapter uses LCE.
     try:
         from engines.lesson_composition_engine.composer import compose_gold_from_upload
@@ -163,6 +163,13 @@ def apply_lesson(name: str, text: str, source_envelope: dict | None = None) -> N
         )
         if gold:
             st.session_state.adaptations = gold
+            gm = gold.get("_gold_master") or {}
+            st.session_state.analytics = enrich_lesson_identity(
+                st.session_state.analytics,
+                topic=str(gm.get("topic") or ""),
+                subject=str(gm.get("subject") or ""),
+                filename=name,
+            )
     except Exception:
         logger.exception("Gold Master could not be composed from this upload")
     close_workspace()
@@ -212,7 +219,7 @@ def handle_file_upload(uploaded_file) -> None:
         label = "Electricity Gold Master" if packed.get("_electricity_gold_master") else "Gold Master"
         st.success(
             f"Loaded: **{uploaded_file.name}** — {label} is ready. "
-            "Open **Mainstream Support** or **Visual Learner Support** below. "
+            "Open Mainstream, Visual, Dyslexia Smart, or English Language Support. "
             "You do not need Generate."
         )
     else:
@@ -253,7 +260,7 @@ def load_sample_lesson() -> None:
     if isinstance(packed, dict) and packed.get("standard") and packed.get("visual"):
         st.success(
             f"Loaded: **{SAMPLE_LESSON_PATH.name}** — Gold Master is ready. "
-            "Open **Mainstream Support** or **Visual Learner Support**. You do not need Generate."
+            "Open Mainstream, Visual, Dyslexia Smart, or English Language Support. You do not need Generate."
         )
     else:
         st.success(f"Loaded: **{SAMPLE_LESSON_PATH.name}** ({len(text):,} characters)")
@@ -323,8 +330,11 @@ def run_generation() -> None:
                         for key in (
                             "standard",
                             "visual",
+                            "ld",
+                            "ell",
                             "_gold_master",
                             "_electricity_gold_master",
+                            "_gold_practice",
                             "_lesson_wall",
                             "_canonical",
                         ):
@@ -589,8 +599,8 @@ def render_dashboard() -> None:
         ):
             st.subheader("3. Gold Master is ready")
             st.caption(
-                "Mainstream Support and Visual Learner Support are already composed from this upload. "
-                "Open them in step 4. Generate is optional if you want the rest of the set with an API key."
+                "Mainstream, Visual, Dyslexia Smart, and English Language Support are already composed from this upload. "
+                "Each version is a different educational experience. Open them in step 4. Generate is optional if you want the rest of the set with an API key."
             )
         else:
             st.subheader("3. Generate Adaptations")

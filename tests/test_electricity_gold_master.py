@@ -17,8 +17,12 @@ from engines.lesson_composition_engine.electricity_gold_master import (
     circuit_primary_svg,
     circuit_secondary_svg,
     compose_from_upload,
+    gold_practice_pack,
     locked_claim_board,
+    mark_gold_answer,
     merge_locked_board,
+    stamp_dyslexia,
+    stamp_ell,
     stamp_mainstream,
     stamp_visual,
 )
@@ -77,6 +81,11 @@ def test_circuit_svgs_are_symbols_not_boxes():
     assert "ammeter" in primary.lower()
     assert "conventional current" in primary.lower()
     assert "Rₛ" in secondary or "R_s" in secondary or "R₁" in secondary
+    assert "Navy = series" in secondary
+    assert "Teal = parallel" in secondary
+    # Colour means series vs parallel, not decoration.
+    assert secondary.count('stroke="#0B2E59"') >= 1
+    assert secondary.count('stroke="#008C95"') >= 1
     # Not the old four-box flowchart (Cell → Switch → Bulb → Wire as rounded rects).
     assert primary.count("<rect") <= 2  # canvas fill only
     assert "width=\"90\" height=\"48\"" not in primary
@@ -153,10 +162,14 @@ def test_visual_is_not_a_simplified_clone():
     ratio = SequenceMatcher(None, std_text, vis_text).ratio()
     assert ratio < 0.72, ratio
     assert "Follow the current around this loop" in vis_text
-    assert "A torch that will not light" in std_text
+    assert "A bird sits on a live" in std_text
+    assert "Point, then explain" in vis_text
     assert "Follow the current around this loop" not in std_text
     assert "176 Ω" in vis_text or "176" in vis_text
     assert "1100" in std_text
+    assert "20 Ω" in std_text or "20 Ω" in std_text.replace(" ", "")
+    assert "6.0" in std_text and "0.30" in std_text
+    assert "read this evidence" not in std_text.lower()
 
 
 def test_compose_from_upload_stamps_gold_without_llm():
@@ -224,3 +237,99 @@ def test_stamp_helpers_match_compose():
     assert page["sections"][0]["role"] == "introduction"
     assert vis["sections"][0]["role"] == "visual"
     assert page["lce"]["claim_board_hash"] == vis["lce"]["claim_board_hash"]
+
+
+def test_dyslexia_smart_is_one_idea_per_card_not_grade_three():
+    out = compose_adaptations_from_clg(ELECTRICITY)
+    ld = out["ld"]
+    assert (ld.get("lce") or {}).get("pedagogy_sequence") == "one_idea_per_card"
+    assert (ld.get("lce") or {}).get("audio_same_sentences") is True
+    blob = _blob(ld)
+    assert "v = ir" in blob or "v=ir" in blob.replace(" ", "")
+    assert "say it back" in blob
+    assert "grade 3" not in blob
+    speeches = [
+        str(s.get("speech") or "")
+        for s in ld["sections"]
+        if s.get("role") == "concept" and s.get("speech")
+    ]
+    assert speeches
+    assert all("say it back" not in sp.lower() for sp in speeches)
+    concept_titles = [str(s.get("title")) for s in ld["sections"] if s.get("role") == "concept"]
+    assert len(concept_titles) >= 6
+    std_text = instructional_text(out["standard"])
+    assert SequenceMatcher(None, std_text, instructional_text(ld)).ratio() < 0.85
+
+
+def test_ell_keeps_board_english_and_starts_with_oral_rehearsal():
+    out = compose_adaptations_from_clg(ELECTRICITY)
+    ell = out["ell"]
+    assert (ell.get("lce") or {}).get("pedagogy_sequence") == "oral_then_frame"
+    blob = _blob(ell)
+    for term in ("current", "resistance", "potential difference"):
+        assert term in blob
+    assert "oral rehearsal" in blob
+    assert "easy word" not in blob
+    assert "baby talk" not in blob
+    titles = [str(s.get("title")).lower() for s in ell["sections"]]
+    assert titles[0] == "introduction"
+    assert any("oral" in t for t in titles[:3])
+    std_text = instructional_text(out["standard"])
+    assert SequenceMatcher(None, std_text, instructional_text(ell)).ratio() < 0.85
+
+
+def test_gold_practice_five_hidden_then_transfer():
+    pack = gold_practice_pack()
+    assert pack["schema"] == "alora.gold_practice.v1"
+    assert len(pack["items"]) == 5
+    assert pack.get("transfer")
+    for item in pack["items"]:
+        prompt = str(item["prompt"]).lower()
+        key = str(item["key"]).lower()
+        assert key
+        assert key not in prompt
+        assert "answer:" not in prompt
+    bird = pack["items"][0]
+    assert mark_gold_answer(
+        "Both feet are at the same potential so there is no potential difference and no current.",
+        bird,
+    )
+    assert not mark_gold_answer("because birds are small", bird)
+    out = compose_adaptations_from_clg(ELECTRICITY)
+    assert out.get("_gold_practice", {}).get("items")
+    assert len(out["standard"]["gold_practice"]["items"]) == 5
+    assert out.get("_electricity_gold_master", {}).get("forks") == [
+        "standard",
+        "visual",
+        "ld",
+        "ell",
+    ]
+
+
+def test_landing_identity_fields_not_complexity():
+    from pathlib import Path
+
+    from analytics_engine import (
+        detect_stated_grade,
+        enrich_lesson_identity,
+        humanize_subject,
+        lesson_name_from_source,
+    )
+
+    assert detect_stated_grade("Grade_8_Electricity.pdf") == 8
+    assert humanize_subject("science") == "Science"
+    assert "Electricity" in lesson_name_from_source("Grade_8_Electricity.pdf")
+    report = enrich_lesson_identity(
+        {"reading_level": "Grade 8"},
+        topic="Electricity",
+        subject="science",
+        filename="Grade_8_Electricity.pdf",
+    )
+    assert report["subject"] == "Science"
+    assert "Electricity" in report["lesson_name"]
+    assert report["grade"] == "Grade 8"
+    src = Path("ui_helpers.py").read_text(encoding="utf-8")
+    assert "Lesson Complexity" not in src
+    assert "<h4>Subject</h4>" in src
+    assert "<h4>Lesson</h4>" in src
+    assert "<h4>Grade</h4>" in src

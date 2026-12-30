@@ -1818,6 +1818,282 @@ def author_visual_fork(
     return page
 
 
+def _parse_qa_pairs(body: str) -> list[tuple[str, str]]:
+    """Split numbered Q/Answer blocks from a practice or exam section."""
+    text = str(body or "").strip()
+    if not text:
+        return []
+    chunks = re.split(r"(?m)^\s*\d+\.\s*", text)
+    pairs: list[tuple[str, str]] = []
+    for chunk in chunks:
+        bit = chunk.strip()
+        if not bit:
+            continue
+        if re.search(r"(?i)\banswer\s*:", bit):
+            question, answer = re.split(r"(?i)\banswer\s*:", bit, maxsplit=1)
+        else:
+            continue
+        q = question.strip()
+        a = answer.strip()
+        if q and a:
+            pairs.append((q, a))
+    return pairs
+
+
+def _key_tokens_from_answer(answer: str) -> list[str]:
+    words = re.findall(r"[A-Za-z0-9Ω°]+", str(answer or "").lower())
+    skip = {
+        "that", "this", "with", "from", "have", "been", "were", "they",
+        "them", "then", "than", "into", "onto", "also", "each", "both",
+        "when", "what", "which", "your", "their", "there", "here",
+    }
+    out: list[str] = []
+    for word in words:
+        if word in skip or (len(word) < 3 and not word.isdigit()):
+            continue
+        if word not in out:
+            out.append(word)
+        if len(out) >= 6:
+            break
+    return out
+
+
+def _concept_paragraph_for(frozen: Mapping[str, Any], answer: str) -> str:
+    blob_need = set(_key_tokens_from_answer(answer))
+    best = ""
+    best_hits = 0
+    for sec in frozen.get("sections") or []:
+        if not isinstance(sec, dict):
+            continue
+        if str(sec.get("role") or "") not in {"concept", "introduction", "worked_example"}:
+            continue
+        body = str(sec.get("body") or "").strip()
+        low = body.lower()
+        hits = sum(1 for token in blob_need if token in low)
+        if hits > best_hits:
+            best_hits = hits
+            best = body
+    return best or str(answer or "").strip()
+
+
+def author_dyslexia_fork(
+    frozen: Mapping[str, Any],
+    core: Mapping[str, Any],
+) -> dict[str, Any]:
+    """One idea per card, same board words, extra retrieval, audio on the same sentences."""
+    page = copy.deepcopy(dict(frozen))
+    topic = str(page.get("topic") or core.get("topic") or "this lesson")
+    concepts = [str(c).strip() for c in (core.get("concepts") or []) if str(c).strip()]
+    claims = [str(c).strip() for c in (core.get("claims") or []) if str(c).strip()]
+    sections = [dict(s) for s in (page.get("sections") or []) if isinstance(s, dict)]
+    rest = [
+        s
+        for s in sections
+        if str(s.get("role") or "")
+        not in {"introduction", "concept", "visual"}
+    ]
+    intro_speech = (
+        f"Same board words as Mainstream for {topic}. "
+        "One idea on each card. Listen to the same sentence the card shows. Then retrieve it."
+    )
+    cards: list[dict[str, Any]] = [
+        {
+            "title": "Introduction",
+            "role": "introduction",
+            "body": intro_speech,
+            "speech": intro_speech,
+        }
+    ]
+    used_claims: set[int] = set()
+    names = concepts[:8] or [topic]
+    for name in names:
+        claim = ""
+        for i, row in enumerate(claims):
+            if i in used_claims:
+                continue
+            if name.lower() in row.lower():
+                claim = row
+                used_claims.add(i)
+                break
+        if not claim:
+            for i, row in enumerate(claims):
+                if i not in used_claims:
+                    claim = row
+                    used_claims.add(i)
+                    break
+        body = claim or f"{name} is a Must Know idea in {topic}."
+        retrieve = f"Say it back: {name} is ______."
+        cards.append(
+            {
+                "title": name[:1].upper() + name[1:],
+                "role": "concept",
+                "body": f"{body}\n{retrieve}",
+                "speech": body,
+            }
+        )
+    page["sections"] = cards + rest
+    page["big_idea"] = (
+        f"One idea on each card for {topic}. The board words stay. "
+        "Listen to the same sentence, then retrieve it."
+    )
+    page["title"] = f"{topic} — Dyslexia Smart"
+    lce = dict(page.get("lce") or {})
+    lce["version_id"] = "ld"
+    lce["pedagogy_sequence"] = "one_idea_per_card"
+    lce["gold_master_fork"] = True
+    lce["audio_same_sentences"] = True
+    lce["not_grade_three"] = True
+    lce["derived_from_canonical"] = True
+    lce.pop("canonical", None)
+    page["lce"] = lce
+    page["presentation"] = {"bullets": True, "chunking": True}
+    return page
+
+
+def author_ell_fork(
+    frozen: Mapping[str, Any],
+    core: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Board terms stay English. Meaning frames and oral rehearsal first."""
+    page = copy.deepcopy(dict(frozen))
+    topic = str(page.get("topic") or core.get("topic") or "this lesson")
+    concepts = [str(c).strip() for c in (core.get("concepts") or []) if str(c).strip()]
+    claims = [str(c).strip() for c in (core.get("claims") or []) if str(c).strip()]
+    sections = [dict(s) for s in (page.get("sections") or []) if isinstance(s, dict)]
+    rest = [
+        s
+        for s in sections
+        if str(s.get("role") or "")
+        not in {"introduction", "concept", "visual"}
+    ]
+    names = concepts[:8] or [topic]
+    spoken = ". ".join(name for name in names[:6])
+    intro = (
+        f"Say these English words aloud before you read: {spoken}. "
+        "Do not replace them with easier words. This lesson keeps the board English. "
+        "After you can say each word, fill the meaning frame under it."
+    )
+    oral = "Oral rehearsal. " + " ".join(f"Say: {name}." for name in names[:6])
+    oral += " " + " ".join(f"Say the frame: {name} is ______." for name in names[:4])
+    cards: list[dict[str, Any]] = [
+        {"title": "Introduction", "role": "introduction", "body": intro},
+        {"title": "Oral rehearsal", "role": "concept", "body": oral},
+    ]
+    used: set[int] = set()
+    for name in names:
+        claim = ""
+        for i, row in enumerate(claims):
+            if i in used:
+                continue
+            if name.lower() in row.lower():
+                claim = row
+                used.add(i)
+                break
+        if not claim:
+            for i, row in enumerate(claims):
+                if i not in used:
+                    claim = row
+                    used.add(i)
+                    break
+        frame = claim or f"{name} is a board word in {topic}."
+        cards.append(
+            {
+                "title": f"Frame: {name}",
+                "role": "concept",
+                "body": (
+                    f"{frame} Keep the word {name}. "
+                    f"Frame: {frame}"
+                ),
+            }
+        )
+    page["sections"] = cards + rest
+    page["big_idea"] = (
+        f"Say the board words for {topic} in English first. Then fill the meaning frames. "
+        "Do not swap those words for easier words."
+    )
+    page["title"] = f"{topic} — ELL"
+    lce = dict(page.get("lce") or {})
+    lce["version_id"] = "ell"
+    lce["pedagogy_sequence"] = "oral_then_frame"
+    lce["gold_master_fork"] = True
+    lce["keep_board_english"] = True
+    lce["derived_from_canonical"] = True
+    lce.pop("canonical", None)
+    page["lce"] = lce
+    page["presentation"] = {"glossary": True, "sentence_stems": True}
+    return page
+
+
+def author_gold_practice(
+    frozen: Mapping[str, Any],
+    core: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Five hidden-answer items from the verified lesson, then one transfer."""
+    topic = str(
+        (frozen.get("topic") if isinstance(frozen, Mapping) else "")
+        or core.get("topic")
+        or "Lesson"
+    )
+    pairs: list[tuple[str, str]] = []
+    hots: list[tuple[str, str]] = []
+    for sec in frozen.get("sections") or []:
+        if not isinstance(sec, dict):
+            continue
+        role = str(sec.get("role") or "")
+        found = _parse_qa_pairs(str(sec.get("body") or ""))
+        if role in {"practice_question", "exam_question"}:
+            pairs.extend(found)
+        elif role == "hots_question":
+            hots.extend(found)
+    claims = [str(c).strip() for c in (core.get("claims") or []) if str(c).strip()]
+    concepts = [str(c).strip() for c in (core.get("concepts") or []) if str(c).strip()]
+    while len(pairs) < 5 and claims:
+        claim = claims[len(pairs) % len(claims)]
+        name = concepts[len(pairs) % len(concepts)] if concepts else topic
+        pairs.append((f"Explain {name} using the lesson.", claim))
+    items: list[dict[str, Any]] = []
+    for i, (prompt, key) in enumerate(pairs[:5], 1):
+        items.append(
+            {
+                "id": f"p{i}",
+                "prompt": prompt,
+                "key": key,
+                "key_tokens": _key_tokens_from_answer(key),
+                "reveal": {
+                    "kind": "paragraph",
+                    "text": _concept_paragraph_for(frozen, key),
+                },
+            }
+        )
+    if hots:
+        t_prompt, t_key = hots[0]
+    elif claims:
+        t_prompt = (
+            f"Use {concepts[-1] if concepts else topic} in a new setting. "
+            "Write one sentence that still uses the board words."
+        )
+        t_key = claims[-1]
+    else:
+        t_prompt = f"Apply one idea from {topic} to a new example."
+        t_key = topic
+    transfer = {
+        "id": "transfer",
+        "prompt": t_prompt,
+        "key": t_key,
+        "key_tokens": _key_tokens_from_answer(t_key),
+        "reveal": {
+            "kind": "paragraph",
+            "text": _concept_paragraph_for(frozen, t_key) or t_key,
+        },
+    }
+    return {
+        "schema": "alora.gold_practice.v1",
+        "title": f"{topic} practice",
+        "items": items,
+        "transfer": transfer,
+    }
+
+
 def derive_presentation_adaptation(
     frozen: Mapping[str, Any],
     core: Mapping[str, Any],

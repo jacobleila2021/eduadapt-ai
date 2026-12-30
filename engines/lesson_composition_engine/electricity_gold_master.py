@@ -1,8 +1,9 @@
-"""Electricity Gold Master — locked claim board + Mainstream and Visual authoring.
+"""Electricity Gold Master — locked claim board + distinct learner forks.
 
 Not a new intelligence engine. Hand-authored educational content that LCE
 composes when the topic is Electricity (Class 8–10 CBSE Science). Facts stay
-locked across forks; only sequence, examples, load, and representation change.
+locked across Mainstream, Visual, Dyslexia Smart, and ELL; only sequence,
+examples, load, and representation change.
 
 Cream / navy / teal circuit diagrams use the existing publisher look.
 """
@@ -12,6 +13,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 from typing import Any, Mapping
 
 from engines.lesson_composition_engine.publisher_style_guide import CREAM, TEAL
@@ -412,22 +414,20 @@ def circuit_primary_svg() -> str:
 
 
 def circuit_secondary_svg() -> str:
-    """Series versus parallel resistors — same cream/navy/teal symbols."""
+    """Series versus parallel — navy = one path, teal = two paths (meaning, not decoration)."""
     inner = f"""
-<text x="140" y="48" text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="{NAVY}">Series — one path</text>
-<text x="420" y="48" text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="{NAVY}">Parallel — two paths</text>
+<text x="140" y="40" text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="{NAVY}">Navy = series — one path</text>
+<text x="420" y="40" text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="{TEAL}">Teal = parallel — two paths</text>
 <g fill="none" stroke="{NAVY}" stroke-width="2.2" stroke-linecap="round">
-  <!-- series cell -->
   <line x1="48" y1="90" x2="48" y2="150" stroke-width="4"/>
   <line x1="58" y1="100" x2="58" y2="140"/>
   <path d="M58 120 H 90"/>
-  <!-- zig zag R1 -->
   <path d="M90 120 l8 -10 8 20 8 -20 8 20 8 -10"/>
   <path d="M130 120 H 150"/>
-  <!-- zig zag R2 -->
   <path d="M150 120 l8 -10 8 20 8 -20 8 20 8 -10"/>
   <path d="M190 120 H 232 V 170 H 48 V 150"/>
-  <!-- parallel cell -->
+</g>
+<g fill="none" stroke="{TEAL}" stroke-width="2.2" stroke-linecap="round">
   <line x1="328" y1="90" x2="328" y2="150" stroke-width="4"/>
   <line x1="338" y1="100" x2="338" y2="140"/>
   <path d="M338 120 H 368"/>
@@ -437,15 +437,15 @@ def circuit_secondary_svg() -> str:
   <path d="M400 152 l8 -10 8 20 8 -20 8 20 8 -10"/>
   <path d="M500 120 H 532 V 170 H 328 V 150"/>
 </g>
-<text x="110" y="96" font-family="Georgia, serif" font-size="12" fill="{TEAL}">R₁</text>
-<text x="170" y="96" font-family="Georgia, serif" font-size="12" fill="{TEAL}">R₂</text>
+<text x="110" y="96" font-family="Georgia, serif" font-size="12" fill="{NAVY}">R₁</text>
+<text x="170" y="96" font-family="Georgia, serif" font-size="12" fill="{NAVY}">R₂</text>
 <text x="140" y="196" text-anchor="middle" font-family="Georgia, serif" font-size="12" fill="{INK}">Rₛ = R₁ + R₂</text>
 <text x="428" y="74" font-family="Georgia, serif" font-size="12" fill="{TEAL}">R₁</text>
 <text x="428" y="186" font-family="Georgia, serif" font-size="12" fill="{TEAL}">R₂</text>
 <text x="420" y="216" text-anchor="middle" font-family="Georgia, serif" font-size="12" fill="{INK}">1/Rₚ = 1/R₁ + 1/R₂</text>
-<text x="280" y="248" text-anchor="middle" font-family="Georgia, serif" font-size="12" fill="{MUTED}">Same current in series. Same potential difference in parallel.</text>
+<text x="280" y="248" text-anchor="middle" font-family="Georgia, serif" font-size="12" fill="{MUTED}">Navy: same current. Teal: same potential difference.</text>
 """
-    return _svg(560, 268, "Series and parallel resistors", "Series resistors on one path versus parallel resistors on two paths", inner)
+    return _svg(560, 268, "Series and parallel resistors", "Navy series path versus teal parallel paths", inner)
 
 
 def circuit_open_closed_svg() -> str:
@@ -512,11 +512,15 @@ def mainstream_sections() -> list[dict[str, Any]]:
         _sec(
             "Introduction",
             "introduction",
-            "A torch that will not light is usually a broken loop, not a mystery. "
-            "Charge must leave the cell, pass through the filament, and return. "
-            "Electric current is the rate of flow of electric charge through a conductor. "
-            "This lesson follows that loop from the cell to the bulb and back, then uses "
-            "Ohm's law to predict how large the current will be.",
+            "A bird sits on a live overhead wire and does not get a shock. A person who "
+            "touches the same wire while standing on the ground can be killed. Why is the bird safe? "
+            "Both of the bird's feet are on one wire, so they are at the same potential. "
+            "Potential difference between two points is the work done to move a unit charge from one point to the other. "
+            "With no potential difference across the bird, no current flows through its body. "
+            "The person on the ground completes a path from the wire, through the body, to earth — "
+            "a large potential difference, so a large current. "
+            "Electric current is the rate of flow of electric charge through a conductor, and it needs "
+            "that closed path. This lesson is the physics of that discrepancy.",
         ),
         _sec(
             "Electric current",
@@ -556,11 +560,11 @@ def mainstream_sections() -> list[dict[str, Any]]:
         _sec(
             "Ohm's law",
             "concept",
-            "Ohm's law states that V = IR at constant temperature. Double the potential difference "
-            "across a metallic conductor and, if temperature stays the same, the current doubles. "
-            "R = V/I is then a constant for that conductor. A 3 V cell driving 0.50 A through a "
-            "bulb means the filament has R = 3.0 / 0.50 = 6.0 Ω. Heating a filament changes R, "
-            "which is why the law is stated at constant temperature.",
+            "Ohm's law states that V = IR at constant temperature. "
+            "V is potential difference, I is current, R is resistance. "
+            "Double V across a metallic conductor at the same temperature and I doubles. "
+            "Heating a filament changes R, so the law is stated at constant temperature. "
+            "The next board work uses the law as a calculation, not as a sentence to reread.",
         ),
         _sec(
             "Series combination",
@@ -591,13 +595,20 @@ def mainstream_sections() -> list[dict[str, Any]]:
         _sec(
             "Worked example",
             "worked_example",
-            "An electric motor takes 5 A from a 220 V line. Find its power, then the energy used in 2 hours.\n"
-            "Step 1. Power is P = VI = 220 × 5 = 1100 W, which is 1.1 kW.\n"
-            "Step 2. Energy in joule is P × t = 1100 × (2 × 3600) = 7.92 × 10^6 J.\n"
-            "Step 3. In commercial units, energy = 1.1 kW × 2 h = 2.2 kWh.\n"
-            "The same three quantities — V, I and t — decide both the glow of a bulb and the bill at the meter.",
+            "A nichrome wire is joined to a 6.0 V cell. The ammeter in series reads 0.30 A. "
+            "Find the resistance of the wire.\n"
+            "Given: V = 6.0 V, I = 0.30 A. Temperature is constant.\n"
+            "Ohm's law: V = IR, so R = V/I.\n"
+            "R = 6.0 / 0.30 = 20 Ω.\n"
+            "Check: I = V/R = 6.0 / 20 = 0.30 A — the ammeter reading matches. "
+            "A 220 V motor that draws 5 A has power P = VI = 220 × 5 = 1100 W; that is a later use of the same three letters, not a substitute for this Ohm's law board work.",
         ),
-        _sec("Practice Questions", "practice_question", _qa_block("practice")),
+        _sec(
+            "Practice Questions",
+            "practice_question",
+            "Five items wait at the end of this lesson. Write each answer, then mark against "
+            "the verified key. A miss opens the exact figure or paragraph, then one transfer item.",
+        ),
         _sec("Exam Questions", "exam_question", _qa_block("exam")),
         _sec("HOTS Questions", "hots_question", _qa_block("hots")),
         _sec(
@@ -651,8 +662,8 @@ def visual_sections() -> list[dict[str, Any]]:
         _sec(
             "Introduction",
             "introduction",
-            "The picture is a working torch drawn as symbols. Charge leaves the cell only because "
-            "the switch is closed and the wires complete the loop. Keep that picture in view. "
+            "The labelled loop is a working torch drawn as symbols. Charge leaves the cell only because "
+            "the switch is closed and the wires complete the loop. Keep that drawing in view. "
             "Every idea below is a name for something you can already see: the flow, the break, "
             "the zigzag, the two-path drawing, and the meters that make Ohm's law visible.",
         ),
@@ -731,7 +742,16 @@ def visual_sections() -> list[dict[str, Any]]:
             "Four 176 Ω resistors in parallel share the 220 V and together pass 5 A. "
             "That is the two-path diagram with four branches instead of two.",
         ),
-        _sec("Practice Questions", "practice_question", _qa_block("practice")),
+        _sec(
+            "Point, then explain",
+            "practice_question",
+            "Point to the navy path. That is series: one road, the same current through each zigzag, "
+            "R_s = R_1 + R_2. Navy means series, not decoration.\n"
+            "Point to the teal branches. That is parallel: two roads, the same potential difference "
+            "on each zigzag, 1/R_p = 1/R_1 + 1/R_2. Teal means parallel.\n"
+            "Point to the ammeter on the series circuit. It measures electric current and must sit "
+            "in the loop, not across the bulb. Now write one sentence that uses the colour you pointed to.",
+        ),
         _sec("Exam Questions", "exam_question", _qa_block("exam")),
         _sec("HOTS Questions", "hots_question", _qa_block("hots")),
         _sec(
@@ -796,7 +816,14 @@ def _stamp_common(page: Mapping[str, Any], *, lens: str) -> dict[str, Any]:
     lce["composed_from_clg"] = True
     lce["not_a_clone"] = True
     out["lce"] = lce
-    out["title"] = f"{GOLD_MASTER_TOPIC}" if lens == "standard" else f"{GOLD_MASTER_TOPIC} — Visual"
+    titles = {
+        "standard": GOLD_MASTER_TOPIC,
+        "visual": f"{GOLD_MASTER_TOPIC} — Visual",
+        "ld": f"{GOLD_MASTER_TOPIC} — Dyslexia Smart",
+        "ell": f"{GOLD_MASTER_TOPIC} — ELL",
+    }
+    out["title"] = titles.get(lens, GOLD_MASTER_TOPIC)
+    out["gold_practice"] = gold_practice_pack()
     return out
 
 
@@ -830,38 +857,431 @@ def stamp_visual(page: Mapping[str, Any] | None = None, core: Mapping[str, Any] 
     return out
 
 
+def _card(title: str, body: str, *, retrieve: str = "") -> dict[str, Any]:
+    text = body.strip()
+    speech = text
+    if retrieve:
+        text = f"{text}\n{retrieve.strip()}"
+    return _sec(title, "concept", text, speech=speech)
+
+
+def dyslexia_sections() -> list[dict[str, Any]]:
+    """One idea per card, same formulae and board words, extra retrieval. Not Grade 3."""
+    cards = [
+        _card(
+            "Electric current",
+            "Electric current is the rate of flow of electric charge through a conductor. "
+            "If one coulomb of charge passes a point each second, the current is one ampere. "
+            "In diagrams, arrows of conventional current leave the positive terminal of the cell "
+            "and travel toward the negative terminal — opposite to the motion of electrons. "
+            "A current exists only while the path stays closed. V = IR still uses this I.",
+            retrieve="Say it back: Electric current is the rate of ______.",
+        ),
+        _card(
+            "Electric circuit",
+            "An electric circuit is a closed path that allows electric current to flow. "
+            "The cell supplies energy, wires carry charge, the switch opens or closes the path, "
+            "and the bulb converts electrical energy into light. A loose connection anywhere "
+            "is an open circuit: the current falls to zero and the bulb stays dark.",
+            retrieve="Say it back: A circuit must be a ______ path.",
+        ),
+        _card(
+            "Potential difference",
+            "Potential difference between two points is the work done to move a unit charge from one point to the other. "
+            "Its SI unit is the volt (V). A 1.5 V cell does 1.5 joules of work on each coulomb that leaves it. "
+            "A voltmeter is connected in parallel across the component whose potential difference you need. "
+            "This is the V in V = IR.",
+            retrieve="Say it back: Potential difference is work done on a ______ charge.",
+        ),
+        _card(
+            "Resistance",
+            "Resistance is the property of a conductor that opposes the flow of electric current. "
+            "The SI unit is the ohm (Ω). A longer wire, a thinner wire, or a material with high "
+            "resistivity all raise resistance. Current flows more easily through a thick wire than "
+            "through a thin wire of the same material and length. This is the R in V = IR.",
+            retrieve="Say it back: Resistance opposes ______.",
+        ),
+        _card(
+            "Ohm's law",
+            "Ohm's law states that V = IR at constant temperature. "
+            "V is potential difference, I is current, R is resistance. "
+            "Given V = 6.0 V and I = 0.30 A, R = V/I = 6.0 / 0.30 = 20 Ω. "
+            "Heating a filament changes R, so the law is stated at constant temperature.",
+            retrieve="Write: R = V/I. Find R when V = 6.0 V and I = 0.30 A.",
+        ),
+        _card(
+            "Series combination",
+            "In a series combination, resistors are joined end to end so the same current flows through each. "
+            "There is only one path, so equivalent resistance is the sum: R_s = R_1 + R_2 + R_3 + …. "
+            "Two 4 Ω resistors in series behave as 8 Ω. If one filament in a series string breaks, "
+            "the single path opens and every lamp goes dark.",
+            retrieve="Write R_s for 4 Ω and 4 Ω in series.",
+        ),
+        _card(
+            "Parallel combination",
+            "In a parallel combination, resistors share the same potential difference. "
+            "Each branch is its own path: 1/R_p = 1/R_1 + 1/R_2 + 1/R_3 + …. "
+            "Household lamps, fans and sockets are wired this way so one switch does not "
+            "darken the whole room. Adding a parallel branch lowers the equivalent resistance.",
+            retrieve="Name what stays the same on every parallel branch.",
+        ),
+        _card(
+            "Electric power",
+            "Electric power is the rate of consumption of electrical energy. "
+            "P = VI = I²R = V²/R, and the SI unit is the watt. "
+            "A 220 V motor that draws 5 A has power P = VI = 220 × 5 = 1100 W. "
+            "The heating effect of electric current is used in devices such as the electric iron, toaster, and fuse. "
+            "The commercial unit of electrical energy is the kilowatt hour: 1 kWh = 3.6 × 10^6 J.",
+            retrieve="Write P = VI. Find P when V = 220 V and I = 5 A.",
+        ),
+    ]
+    return [
+        _sec(
+            "Introduction",
+            "introduction",
+            "Same board words as Mainstream: current, potential difference, resistance, Ohm's law. "
+            "One idea on each card. Listen to the same sentence the card shows. Then retrieve it.",
+            speech=(
+                "Same board words as Mainstream: current, potential difference, resistance, Ohm's law. "
+                "One idea on each card. Listen to the same sentence the card shows. Then retrieve it."
+            ),
+        ),
+        *cards,
+        _sec(
+            "Worked example",
+            "worked_example",
+            "A nichrome wire is joined to a 6.0 V cell. The ammeter in series reads 0.30 A. "
+            "Find the resistance of the wire.\n"
+            "Given: V = 6.0 V, I = 0.30 A. Temperature is constant.\n"
+            "Ohm's law: V = IR, so R = V/I.\n"
+            "R = 6.0 / 0.30 = 20 Ω.\n"
+            "Check: I = V/R = 6.0 / 20 = 0.30 A.",
+            speech=(
+                "A nichrome wire is joined to a 6.0 V cell. The ammeter in series reads 0.30 A. "
+                "Ohm's law: V = IR, so R = V/I. R = 6.0 / 0.30 = 20 ohms."
+            ),
+        ),
+        _sec(
+            "Practice Questions",
+            "practice_question",
+            "Five items wait at the end of this lesson. Answers stay hidden until you mark. "
+            "A miss opens the exact figure or paragraph, then one transfer item.",
+        ),
+        _sec("Exam Questions", "exam_question", _qa_block("exam")),
+        _sec("HOTS Questions", "hots_question", _qa_block("hots")),
+        _sec(
+            "What you have learnt",
+            "summary",
+            "• Electric current — ampere. Potential difference — volt. Resistance — ohm.\n"
+            "• Ohm's law: V = IR at constant temperature.\n"
+            "• Series: R_s = R_1 + R_2 + R_3. Parallel: 1/R_p = 1/R_1 + 1/R_2 + 1/R_3.\n"
+            "• P = VI. 1 kWh = 3.6 × 10^6 J.",
+        ),
+    ]
+
+
+def ell_sections() -> list[dict[str, Any]]:
+    """Board terms stay English. Meaning frames and oral rehearsal first. Not baby words."""
+    return [
+        _sec(
+            "Introduction",
+            "introduction",
+            "Say these English words aloud before you read: current. resistance. potential difference. "
+            "Do not replace them with easier words. This lesson keeps the board English. "
+            "After you can say each word, fill the meaning frame under it.",
+        ),
+        _sec(
+            "Oral rehearsal",
+            "concept",
+            "Say: current. Say: resistance. Say: potential difference. "
+            "Say the frame: Current is the rate of ______. "
+            "Say the frame: Resistance is the property that ______. "
+            "Say the frame: Potential difference is the work done to ______.",
+        ),
+        _sec(
+            "Frame: current",
+            "concept",
+            "Keep the word current. Electric current is the rate of flow of electric charge through a conductor. "
+            "If one coulomb of charge passes a point each second, the current is one ampere. "
+            "Frame: Current is the rate of flow of electric charge through a conductor.",
+        ),
+        _sec(
+            "Frame: electric circuit",
+            "concept",
+            "Keep the words electric circuit. "
+            "An electric circuit is a closed path that allows electric current to flow. "
+            "Open the path and the current falls to zero. "
+            "Frame: An electric circuit is a closed path that allows electric current to flow.",
+        ),
+        _sec(
+            "Frame: potential difference",
+            "concept",
+            "Keep the words potential difference. "
+            "Potential difference between two points is the work done to move a unit charge from one point to the other. "
+            "Its SI unit is the volt (V). This is V in V = IR. "
+            "Frame: Potential difference is the work done to move a unit charge from one point to the other.",
+        ),
+        _sec(
+            "Frame: resistance",
+            "concept",
+            "Keep the word resistance. "
+            "Resistance is the property of a conductor that opposes the flow of electric current. "
+            "The SI unit is the ohm (Ω). This is R in V = IR. "
+            "Current flows more easily through a thick wire than through a thin wire of the same material and length. "
+            "Frame: Resistance is the property of a conductor that opposes the flow of electric current.",
+        ),
+        _sec(
+            "Frame: Ohm's law",
+            "concept",
+            "Keep Ohm's law in English. Ohm's law states that V = IR at constant temperature. "
+            "Say: V equals I times R. "
+            "A 6.0 V cell and 0.30 A give R = 6.0 / 0.30 = 20 Ω.",
+        ),
+        _sec(
+            "Frame: series and parallel",
+            "concept",
+            "Keep series combination and parallel combination in English. "
+            "In a series combination, resistors are joined end to end so the same current flows through each. "
+            "R_s = R_1 + R_2 + R_3 + …. "
+            "In a parallel combination, resistors share the same potential difference. "
+            "1/R_p = 1/R_1 + 1/R_2 + 1/R_3 + ….",
+        ),
+        _sec(
+            "Frame: power",
+            "concept",
+            "Keep electric power in English. "
+            "Electric power is the rate of consumption of electrical energy. P = VI = I²R = V²/R. "
+            "A 220 V motor at 5 A has P = 220 × 5 = 1100 W. "
+            "The heating effect of electric current is used in devices such as the electric iron, toaster, and fuse. "
+            "The commercial unit of electrical energy is the kilowatt hour. 1 kWh = 3.6 × 10^6 J.",
+        ),
+        _sec(
+            "Worked example",
+            "worked_example",
+            "A nichrome wire is joined to a 6.0 V cell. The ammeter reads 0.30 A. "
+            "Ohm's law states that V = IR, so R = V/I = 6.0 / 0.30 = 20 Ω.",
+        ),
+        _sec(
+            "Practice Questions",
+            "practice_question",
+            "Five items wait at the end of this lesson. Answers stay hidden until you mark. "
+            "A miss opens the exact figure or paragraph, then one transfer item.",
+        ),
+        _sec("Exam Questions", "exam_question", _qa_block("exam")),
+        _sec("HOTS Questions", "hots_question", _qa_block("hots")),
+        _sec(
+            "What you have learnt",
+            "summary",
+            "• Keep current, resistance, and potential difference in English.\n"
+            "• Ohm's law: V = IR.\n"
+            "• Series adds resistance. Parallel shares potential difference.\n"
+            "• P = VI. 1 kWh = 3.6 × 10^6 J.",
+        ),
+    ]
+
+
+def gold_practice_pack() -> dict[str, Any]:
+    """Five hidden-answer items, then one transfer. Keys are the locked claims."""
+    series_svg = circuit_secondary_svg()
+    loop_svg = circuit_primary_svg()
+    return {
+        "schema": "alora.gold_practice.v1",
+        "title": "Electricity practice",
+        "items": [
+            {
+                "id": "p1",
+                "prompt": (
+                    "A bird sits on a live wire and is not shocked. Why? Use potential difference."
+                ),
+                "key": (
+                    "Both feet are at the same potential, so there is no potential difference "
+                    "through the bird and no current."
+                ),
+                "key_tokens": ["potential difference", "same", "current"],
+                "reveal": {
+                    "kind": "paragraph",
+                    "text": (
+                        "Both of the bird's feet are on one wire, so they are at the same potential. "
+                        "Potential difference between two points is the work done to move a unit charge "
+                        "from one point to the other. With no potential difference across the bird, "
+                        "no current flows through its body."
+                    ),
+                },
+            },
+            {
+                "id": "p2",
+                "prompt": "Why does a torch stay dark when its switch is open?",
+                "key": (
+                    "An open switch breaks the closed path. Electric current needs a complete "
+                    "circuit. No closed path means no current."
+                ),
+                "key_tokens": ["closed", "path", "current"],
+                "reveal": {
+                    "kind": "figure",
+                    "svg": circuit_open_closed_svg(),
+                    "caption": "Open switch — dark. Closed switch — lit.",
+                },
+            },
+            {
+                "id": "p3",
+                "prompt": "A 6.0 V cell drives 0.30 A through a wire. Find R using Ohm's law.",
+                "key": "R = V/I = 6.0 / 0.30 = 20 Ω.",
+                "key_tokens": ["20", "ohm", "v = ir"],
+                "reveal": {
+                    "kind": "paragraph",
+                    "text": (
+                        "Ohm's law states that V = IR at constant temperature. "
+                        "R = V/I = 6.0 / 0.30 = 20 Ω."
+                    ),
+                },
+            },
+            {
+                "id": "p4",
+                "prompt": (
+                    "Point to the navy path and the teal path. Which colour is series, "
+                    "and which is parallel? Explain using current and potential difference."
+                ),
+                "key": (
+                    "Navy is series: one path, the same current. Teal is parallel: two paths, "
+                    "the same potential difference."
+                ),
+                "key_tokens": ["navy", "series", "teal", "parallel"],
+                "reveal": {
+                    "kind": "figure",
+                    "svg": series_svg,
+                    "caption": "Navy = series. Teal = parallel.",
+                },
+            },
+            {
+                "id": "p5",
+                "prompt": (
+                    "Will current flow more easily through a thick wire or a thin wire of the "
+                    "same material and length? Give the reason."
+                ),
+                "key": (
+                    "Through the thick wire. A larger cross-section area lowers resistance, "
+                    "so I = V/R is larger."
+                ),
+                "key_tokens": ["thick", "resistance", "area"],
+                "reveal": {
+                    "kind": "paragraph",
+                    "text": (
+                        "Resistance is the property of a conductor that opposes the flow of electric current. "
+                        "Resistance falls when the cross-section area rises. A thick wire of the same "
+                        "material and length lets current pass more easily than a thin wire."
+                    ),
+                },
+            },
+        ],
+        "transfer": {
+            "id": "transfer",
+            "prompt": (
+                "A fuse must protect a heater. Should the fuse be in series with the heater "
+                "or in parallel with it? What happens in the wrong arrangement?"
+            ),
+            "key": (
+                "The fuse must be in series so the whole current passes through it. "
+                "In parallel the current would bypass the fuse and the wiring could overheat."
+            ),
+            "key_tokens": ["series", "current", "parallel"],
+            "reveal": {
+                "kind": "paragraph",
+                "text": (
+                    "A fuse must be in series with the load. Only then does the whole current "
+                    "pass through it, so it can melt and break the path. In parallel, most of "
+                    "the current would bypass the fuse."
+                ),
+            },
+        },
+        "loop_svg": loop_svg,
+    }
+
+
+def mark_gold_answer(student: str, item: Mapping[str, Any] | None = None) -> bool:
+    """Mark a hidden practice item against the verified key tokens."""
+    blob = " ".join(str(student or "").lower().split())
+    row = dict(item or {})
+    tokens = [str(t).lower() for t in (row.get("key_tokens") or []) if str(t).strip()]
+    if not tokens:
+        key = str(row.get("key") or "").lower()
+        tokens = [w for w in re.findall(r"[a-z0-9]+", key) if len(w) > 2][:8]
+    if not blob or not tokens:
+        return False
+    hits = sum(1 for token in tokens if token in blob)
+    need = max(1, (len(tokens) + 1) // 2)
+    return hits >= need
+
+
+def stamp_dyslexia(page: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    out = _stamp_common(page or {}, lens="ld")
+    out["big_idea"] = (
+        "One idea on each card. The words are the board words: current, potential difference, "
+        "resistance, V = IR. Listen to the same sentence, then retrieve it."
+    )
+    out["sections"] = dyslexia_sections()
+    out["title"] = f"{GOLD_MASTER_TOPIC} — Dyslexia Smart"
+    lce = dict(out.get("lce") or {})
+    lce["gold_master_fork"] = True
+    lce["pedagogy_sequence"] = "one_idea_per_card"
+    lce["audio_same_sentences"] = True
+    lce["not_grade_three"] = True
+    out["lce"] = lce
+    return out
+
+
+def stamp_ell(page: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    out = _stamp_common(page or {}, lens="ell")
+    out["big_idea"] = (
+        "Say current, resistance, and potential difference in English first. "
+        "Then fill the meaning frames. Do not swap those words for easier words."
+    )
+    out["sections"] = ell_sections()
+    out["title"] = f"{GOLD_MASTER_TOPIC} — ELL"
+    lce = dict(out.get("lce") or {})
+    lce["gold_master_fork"] = True
+    lce["pedagogy_sequence"] = "oral_then_frame"
+    lce["keep_board_english"] = True
+    out["lce"] = lce
+    return out
+
+
+def _keep_wall(source: Mapping[str, Any] | None, dest: dict[str, Any]) -> dict[str, Any]:
+    src = source if isinstance(source, dict) else {}
+    if src.get("lesson_wall"):
+        dest["lesson_wall"] = src["lesson_wall"]
+    if src.get("teaching_bank"):
+        dest["teaching_bank"] = src["teaching_bank"]
+    return dest
+
+
 def apply_electricity_gold_master(
     adaptations: dict[str, Any],
     intelligence: Mapping[str, Any] | None = None,
     core: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Replace Mainstream and Visual with the gold forks when the topic matches."""
+    """Replace student forks with the gold Electricity experience when the topic matches."""
     std = adaptations.get("standard") if isinstance(adaptations.get("standard"), dict) else {}
     if not applies(intelligence, std):
         return adaptations
+    pack = gold_practice_pack()
     if isinstance(adaptations.get("standard"), dict):
-        wall = adaptations["standard"].get("lesson_wall")
-        bank = adaptations["standard"].get("teaching_bank")
-        adaptations["standard"] = stamp_mainstream(adaptations["standard"])
-        if wall:
-            adaptations["standard"]["lesson_wall"] = wall
-        if bank:
-            adaptations["standard"]["teaching_bank"] = bank
+        prev = adaptations["standard"]
+        adaptations["standard"] = _keep_wall(prev, stamp_mainstream(prev))
+    base = adaptations.get("standard") or {}
     if isinstance(adaptations.get("visual"), dict) or "visual" in adaptations:
-        wall = (adaptations.get("visual") or {}).get("lesson_wall") if isinstance(adaptations.get("visual"), dict) else None
-        bank = (adaptations.get("visual") or {}).get("teaching_bank") if isinstance(adaptations.get("visual"), dict) else None
-        base = adaptations.get("standard") or adaptations.get("visual") or {}
-        adaptations["visual"] = stamp_visual(base, core)
-        if wall:
-            adaptations["visual"]["lesson_wall"] = wall
-        elif isinstance(adaptations.get("standard"), dict) and adaptations["standard"].get("lesson_wall"):
-            adaptations["visual"]["lesson_wall"] = copy.deepcopy(adaptations["standard"]["lesson_wall"])
-        if bank:
-            adaptations["visual"]["teaching_bank"] = bank
+        prev = adaptations.get("visual") if isinstance(adaptations.get("visual"), dict) else {}
+        adaptations["visual"] = _keep_wall(prev or base, stamp_visual(base, core))
+    if isinstance(adaptations.get("ld"), dict) or "ld" in adaptations:
+        prev = adaptations.get("ld") if isinstance(adaptations.get("ld"), dict) else {}
+        adaptations["ld"] = _keep_wall(prev or base, stamp_dyslexia(base))
+    if isinstance(adaptations.get("ell"), dict) or "ell" in adaptations:
+        prev = adaptations.get("ell") if isinstance(adaptations.get("ell"), dict) else {}
+        adaptations["ell"] = _keep_wall(prev or base, stamp_ell(base))
+    adaptations["_gold_practice"] = pack
     adaptations["_electricity_gold_master"] = {
         "id": GOLD_MASTER_ID,
         "claim_board_hash": claim_board_hash(),
-        "forks": ["standard", "visual"],
+        "forks": ["standard", "visual", "ld", "ell"],
     }
     return adaptations
 

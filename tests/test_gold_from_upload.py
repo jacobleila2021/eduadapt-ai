@@ -49,6 +49,13 @@ def test_water_cycle_upload_composes_gold_without_llm():
     std_hash = (std.get("lce") or {}).get("canonical_hash")
     vis_hash = (vis.get("lce") or {}).get("canonical_hash")
     assert std_hash and std_hash == vis_hash
+    ld = pkg["ld"]
+    ell = pkg["ell"]
+    assert (ld.get("lce") or {}).get("pedagogy_sequence") == "one_idea_per_card"
+    assert (ell.get("lce") or {}).get("pedagogy_sequence") == "oral_then_frame"
+    assert instructional_text(ld) != instructional_text(std)
+    assert "oral rehearsal" in instructional_text(ell).lower()
+    assert pkg.get("_gold_practice", {}).get("items")
     std_text = instructional_text(std).lower()
     vis_text = instructional_text(vis).lower()
     assert "evaporat" in std_text and "evaporat" in vis_text

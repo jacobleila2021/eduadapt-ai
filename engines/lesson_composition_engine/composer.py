@@ -1581,7 +1581,10 @@ def compose_adaptations_from_clg(
     from engines.lesson_composition_engine.electricity_gold_master import (
         GOLD_MASTER_ID,
         claim_board_hash,
+        gold_practice_pack,
         merge_locked_board_if_electricity,
+        stamp_dyslexia,
+        stamp_ell,
         stamp_mainstream,
         stamp_visual,
         applies as electricity_gold_applies,
@@ -1624,6 +1627,9 @@ def compose_adaptations_from_clg(
     from engines.lesson_composition_engine.canonical import (
         PRESENTATION_LENSES,
         augment_support_version,
+        author_dyslexia_fork,
+        author_ell_fork,
+        author_gold_practice,
         author_visual_fork,
         build_canonical_lesson,
         derive_presentation_adaptation,
@@ -1773,6 +1779,14 @@ def compose_adaptations_from_clg(
             out[vid] = stamp_visual(frozen, core)
         elif vid == "visual":
             out[vid] = author_visual_fork(frozen, core)
+        elif vid in {"ld", "dyslexia"} and electricity_gold_applies(intelligence, clg_work):
+            out[vid] = stamp_dyslexia(frozen)
+        elif vid in {"ld", "dyslexia"}:
+            out[vid] = author_dyslexia_fork(frozen, core)
+        elif vid == "ell" and electricity_gold_applies(intelligence, clg_work):
+            out[vid] = stamp_ell(frozen)
+        elif vid == "ell":
+            out[vid] = author_ell_fork(frozen, core)
         elif vid in PRESENTATION_LENSES:
             out[vid] = derive_presentation_adaptation(frozen, core, vid)
         else:
@@ -1804,11 +1818,20 @@ def compose_adaptations_from_clg(
         "gold_standard": "standard",
     }
     if electricity_gold_applies(intelligence, clg_work):
+        practice = gold_practice_pack()
         out["_electricity_gold_master"] = {
             "id": GOLD_MASTER_ID,
             "claim_board_hash": claim_board_hash(),
-            "forks": ["standard", "visual"],
+            "forks": ["standard", "visual", "ld", "ell"],
         }
+    else:
+        practice = author_gold_practice(frozen, core)
+    out["_gold_practice"] = practice
+    for vid, page in list(out.items()):
+        if str(vid).startswith("_") or vid in {"vocabulary", "worksheet"}:
+            continue
+        if isinstance(page, dict) and page.get("sections"):
+            page["gold_practice"] = copy.deepcopy(practice)
     # Curriculum fidelity — hard gate: identical curriculum in every version.
     out["_curriculum_fidelity"] = validate_curriculum_fidelity(core, out)
 
@@ -1828,7 +1851,7 @@ def compose_adaptations_from_clg(
         "topic": str(intelligence.get("topic") or clg_work.get("topic") or ""),
         "subject": str(intelligence.get("subject") or clg_work.get("subject_key") or "general"),
         "claim_board_hash": str(core.get("hash") or ""),
-        "forks": ["standard", "visual"],
+        "forks": ["standard", "visual", "ld", "ell"],
         "source": (
             "electricity_locked"
             if electricity_gold_applies(intelligence, clg_work)

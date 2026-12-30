@@ -38,6 +38,8 @@ def compose_adaptation_from_board(
     from engines.lesson_composition_engine.canonical import (
         PRESENTATION_LENSES,
         augment_support_version,
+        author_dyslexia_fork,
+        author_ell_fork,
         author_visual_fork,
         build_canonical_lesson,
         derive_presentation_adaptation,
@@ -47,6 +49,8 @@ def compose_adaptation_from_board(
 
     from engines.lesson_composition_engine.electricity_gold_master import (
         applies as electricity_gold_applies,
+        stamp_dyslexia,
+        stamp_ell,
         stamp_mainstream,
         stamp_visual,
     )
@@ -66,6 +70,14 @@ def compose_adaptation_from_board(
         return stamp_visual(frozen, core)
     if version_id == "visual":
         return author_visual_fork(frozen, core)
+    if version_id in {"ld", "dyslexia"} and electricity_gold_applies(board):
+        return stamp_dyslexia(frozen)
+    if version_id in {"ld", "dyslexia"}:
+        return author_dyslexia_fork(frozen, core)
+    if version_id == "ell" and electricity_gold_applies(board):
+        return stamp_ell(frozen)
+    if version_id == "ell":
+        return author_ell_fork(frozen, core)
     if version_id in PRESENTATION_LENSES:
         return derive_presentation_adaptation(frozen, core, version_id)
     return frozen
