@@ -220,6 +220,7 @@ def compose_vocabulary_page(
     _everyday = {
         "cloud", "clouds", "rain", "sun", "water", "air", "soil",
         "plant", "plants", "earth", "sky", "sea", "land",
+        "lake", "lakes", "ocean", "oceans", "liquid", "liquids",
     }
     technical = [c for c in cards if c.term.strip().lower() not in _everyday]
     if len(technical) >= 5:
@@ -358,7 +359,12 @@ def vocabulary_card_html(card: dict[str, Any]) -> str:
     import html as html_lib
 
     raw_term = str(card.get("term") or "Term").strip()
-    display_term = raw_term.upper() if len(raw_term) <= 28 else raw_term
+    try:
+        from engines.lesson_composition_engine.vocab_quality import display_vocab_term
+
+        display_term = display_vocab_term(raw_term) or raw_term
+    except Exception:
+        display_term = raw_term[:1].upper() + raw_term[1:] if raw_term else "Term"
     term = html_lib.escape(display_term)
     meaning = html_lib.escape(
         str(

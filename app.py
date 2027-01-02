@@ -147,9 +147,25 @@ def apply_lesson(name: str, text: str, source_envelope: dict | None = None) -> N
         if isinstance(meta, dict):
             for key in ("grade", "grade_level", "class", "class_level", "title", "filename"):
                 grade_hints.append(str(meta.get(key) or ""))
-    st.session_state.analytics = build_analytics_report(
-        text, source_name=" ".join(h for h in grade_hints if h)
-    )
+    try:
+        st.session_state.analytics = build_analytics_report(
+            text, source_name=" ".join(h for h in grade_hints if h)
+        )
+    except Exception:
+        logger.exception("Lesson identity could not be scored")
+        from analytics_engine import detect_stated_grade, lesson_name_from_source
+
+        stated = detect_stated_grade(*grade_hints, text[:4000] if text else "")
+        st.session_state.analytics = {
+            "complexity_score": 0,
+            "reading_level": f"Grade {stated}" if stated else "—",
+            "objective_count": 0,
+            "grade_source": "document_label" if stated is not None else "unknown",
+            "stated_grade": stated,
+            "subject": "—",
+            "lesson_name": lesson_name_from_source(name),
+            "grade": f"Grade {stated}" if stated else "—",
+        }
     # Gold Master forks compose on upload — no LLM key required.
     # Electricity uses the locked claim board; every other chapter uses LCE.
     try:

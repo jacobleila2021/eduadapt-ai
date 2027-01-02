@@ -276,6 +276,11 @@ def _textbook_step_body(
             break
     if extras:
         lines.extend(extras)
+    if not lines and explanation:
+        lines.append(
+            explanation if str(explanation).rstrip().endswith((".", "!", "?"))
+            else str(explanation).rstrip() + "."
+        )
     return "\n".join(lines).strip(), seen
 
 
@@ -662,8 +667,28 @@ def build_canonical_lesson(
     sections: list[dict[str, Any]] = []
     prose_seen: set[str] = set()
 
-    # 1) Lesson Introduction — teach, do not announce the title
-    intro_claims = _take(lambda c: topic_low in c.lower(), 2) or _take(lambda c: True, 2)
+    # 1) Lesson Introduction — teach, do not announce the title.
+    # Do not steal process-stage definition sentences (those belong to concept sections).
+    _stage_names = tuple(_PROCESS_ORDER)
+
+    def _is_stage_definition(claim: str) -> bool:
+        low = str(claim or "").strip().lower()
+        return any(
+            low.startswith(n + " ")
+            or low.startswith(n + " is ")
+            or low.startswith(n + " turns ")
+            or f"{n} is " in low[:48]
+            or f"{n} turns " in low[:48]
+            for n in _stage_names
+        )
+
+    intro_claims = _take(
+        lambda c: topic_low in c.lower() and not _is_stage_definition(c), 2
+    )
+    if not intro_claims:
+        intro_claims = _take(lambda c: not _is_stage_definition(c), 1)
+    if not intro_claims:
+        intro_claims = _take(lambda c: True, 1)
     goal_text = _studentize(goals[0], topic) if goals else ""
     intro_bits, prose_seen = _unique_sentences(goal_text, *intro_claims, seen=prose_seen)
     if not intro_bits:

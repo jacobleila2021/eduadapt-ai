@@ -25,7 +25,7 @@ LENS_CONTRACTS: dict[str, dict[str, Any]] = {
         ),
     },
     "ld": {
-        "title": "Dyslexia Support",
+        "title": "Dyslexia Smart",
         "voice": "clear specialist teacher; short sentences; one idea per paragraph",
         "structure": [
             "Learning Goal",
@@ -172,7 +172,7 @@ LENS_CONTRACTS: dict[str, dict[str, Any]] = {
         "rules": "Questions from CLG assessment outcomes and facts only — never metadata.",
     },
     "dyslexia": {
-        "title": "Dyslexia Support",
+        "title": "Dyslexia Smart",
         "voice": "clear specialist teacher; short sentences; one idea per paragraph",
         "structure": [
             "Learning Goal",

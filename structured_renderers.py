@@ -113,7 +113,12 @@ def _word_wall_card_html(word: dict, index: int = 0) -> str:
         except Exception:
             pass
     term_raw = str(word.get("term") or "Term").strip()
-    display = (term_raw[:1].upper() + term_raw[1:]) if term_raw else "Term"
+    try:
+        from engines.lesson_composition_engine.vocab_quality import display_vocab_term
+
+        display = display_vocab_term(term_raw) or term_raw
+    except Exception:
+        display = (term_raw[:1].upper() + term_raw[1:]) if term_raw else "Term"
     term = html.escape(display)
     meaning = html.escape(
         word.get("child_friendly")
@@ -153,15 +158,13 @@ def _show_answer_button(label: str, answer: str, key: str, *, exam_style: bool =
         return
     import hashlib
 
-    # Streamlit forbids duplicate widget keys across Parts A–D / adaptations.
+    # Stable checkbox — a button click used to rerun and drop the question.
     digest = hashlib.sha1(
-        f"{key}|{label}|{answer[:80]}".encode("utf-8", errors="ignore")
+        f"{key}|{label}".encode("utf-8", errors="ignore")
     ).hexdigest()[:12]
-    widget_key = f"btn_{digest}"
-    reveal_key = f"revealed_{digest}"
-    if st.button(f"Show Answer — {label}", key=widget_key, type="secondary"):
-        st.session_state[reveal_key] = True
-    if st.session_state.get(reveal_key):
+    widget_key = f"ans_{digest}"
+    show = st.checkbox(f"Show answer — {label}", key=widget_key)
+    if show:
         if exam_style:
             st.markdown(
                 f'<div class="exam-answer-reveal">{html.escape(answer)}</div>',
@@ -369,15 +372,17 @@ def _infer_term_from_clue(sentence: str, word_wall: list[dict]) -> str:
 
 
 def _fill_blank_for_word(word: dict) -> tuple[str, str]:
-    """Build a fill-in-the-blank sentence and its correct short answer."""
+    """Build a fill-in-the-blank from this term's own definition. Answer is the term."""
     term = (word.get("term") or "").strip()
     definition = (word.get("definition") or word.get("child_friendly") or "").strip()
     try:
         from engines.lesson_composition_engine.vocab_quality import (
             canonical_definition,
+            display_vocab_term,
             student_safe_definition,
         )
 
+        term = display_vocab_term(term) or term
         definition = student_safe_definition(definition) or canonical_definition(term)
     except Exception:  # noqa: BLE001
         if "students will" in definition.lower():
@@ -388,20 +393,10 @@ def _fill_blank_for_word(word: dict) -> tuple[str, str]:
         lowered = definition.lower()
         if "students will" in lowered or "learning objective" in lowered:
             return (f"This key term from the lesson is ________.", term)
-        if "divide" in lowered or "dividing" in lowered:
-            return (
-                f"{term} is made of cells that can ________.",
-                "divide",
-            )
-        if "water" in lowered and ("transport" in lowered or "carry" in lowered):
-            return (
-                f"{term} is responsible for transporting water and ________.",
-                "minerals",
-            )
-        return (
-            f"{definition.rstrip('.')}. The vocabulary word is ________.",
-            term,
-        )
+        blanked = re.sub(re.escape(term), "________", definition, count=1, flags=re.I)
+        if "________" not in blanked:
+            blanked = f"{definition.rstrip('.')}. The word is ________."
+        return blanked, term
     return (f"This key term from the lesson is ________.", term)
 
 
@@ -416,69 +411,20 @@ def _prepare_self_test(self_test: dict, word_wall: list[dict], *, topic: str = "
     data.pop("matching_prompt", None)
     data.pop("matching", None)
 
-    target_count = min(8, max(6, len(word_wall)))
-    blanks = list(data.get("fill_blanks") or [])
-    ai_answers = list(data.get("fill_blank_answers") or data.get("answers") or [])
+    target_count = min(8, max(6, len(word_wall))) if word_wall else 0
     if not word_wall:
-        data["fill_blanks"] = [
-            _clean_fill_blank_display(str(sentence))
-            for sentence in blanks
-            if str(sentence).strip()
-        ]
-        data["fill_blank_answers"] = [
-            str(answer or "").strip() for answer in ai_answers
-        ][: len(data["fill_blanks"])]
+        data["fill_blanks"] = []
+        data["fill_blank_answers"] = []
         return data
-
-    if len(blanks) < target_count:
-        for index in range(len(blanks), target_count):
-            sentence, answer = _fill_blank_for_word(word_wall[index % len(word_wall)])
-            blanks.append(sentence)
-            if len(ai_answers) <= index:
-                ai_answers.append(answer)
 
     rebuilt: list[str] = []
     answers: list[str] = []
-    for index, sentence in enumerate(blanks[:target_count], 1):
-        raw = str(sentence).strip()
-        text = _clean_fill_blank_display(raw)
-        polluted = "students will" in text.lower() or "learning objective" in text.lower()
-        if "________" not in text or polluted:
-            word = word_wall[(index - 1) % len(word_wall)]
-            text, default_ans = _fill_blank_for_word(word)
-            if len(ai_answers) < index:
-                ai_answers.append(default_ans)
-            elif polluted:
-                ai_answers[index - 1] = default_ans
+    for index in range(target_count):
+        text, resolved = _fill_blank_for_word(word_wall[index % len(word_wall)])
+        if resolved and re.search(re.escape(resolved), text, re.IGNORECASE):
+            text = re.sub(re.escape(resolved), "________", text, count=1, flags=re.IGNORECASE)
         rebuilt.append(text)
-
-        probe = dict(data)
-        probe["fill_blank_answers"] = ai_answers
-        _, resolved = _resolve_fill_blank_answer(raw, index, probe, word_wall)
-        if not resolved and index - 1 < len(ai_answers):
-            candidate = str(ai_answers[index - 1] or "").strip()
-            if candidate:
-                canonical = _canonical_wall_term(candidate, _wall_term_map(word_wall))
-                resolved = canonical or candidate
-        if not resolved:
-            word = word_wall[(index - 1) % len(word_wall)]
-            _, resolved = _fill_blank_for_word(word)
-        if not resolved and "vocabulary word" in text.lower():
-            resolved = _infer_term_from_clue(text, word_wall)
-        if resolved and not _answer_fits_sentence(resolved, text, word_wall):
-            word = word_wall[(index - 1) % len(word_wall)]
-            text, fallback = _fill_blank_for_word(word)
-            rebuilt[-1] = text
-            resolved = fallback
         answers.append(resolved or "")
-
-    # Final guard: a fill-blank sentence must never contain its own answer
-    # (e.g. "Complete: ________ — The water cycle is…" with answer "water cycle").
-    for i, (sentence, answer) in enumerate(zip(rebuilt, answers)):
-        if answer and re.search(re.escape(answer), sentence, re.IGNORECASE):
-            rebuilt[i] = re.sub(
-                re.escape(answer), "________", sentence, flags=re.IGNORECASE
-            )
 
     data["fill_blanks"] = rebuilt
     data["fill_blank_answers"] = answers
@@ -1346,13 +1292,11 @@ def render_lesson(data: Any, spec_id: str | None = None) -> None:
     # Diagram first (every adaptation), then Lesson Wall — the content to know.
     # Gold Master forks are fully authored: the learner must read those sections,
     # not a cloned wall wrap.
+    lce_meta = (lesson.get("lce") or {}) if isinstance(lesson.get("lce"), dict) else {}
     gold_page = bool(
-        ((lesson.get("lce") or {}) if isinstance(lesson.get("lce"), dict) else {}).get(
-            "gold_master"
-        )
-        or ((lesson.get("lce") or {}) if isinstance(lesson.get("lce"), dict) else {}).get(
-            "gold_master_fork"
-        )
+        lce_meta.get("gold_master")
+        or lce_meta.get("gold_master_fork")
+        or lce_meta.get("gold_standard")
     )
     rendered_diagram = _render_lesson_diagram(lesson)
     if not rendered_diagram:

@@ -381,7 +381,19 @@ def simplify_vocab_card(row: dict[str, Any], *, topic: str = "this lesson") -> d
     if not use_this and term:
         use_this = f"Use the word {term} when you explain {topic} to a friend."
 
-    card["term"] = term.upper() if term and len(term) <= 28 else term
+    try:
+        from engines.lesson_composition_engine.vocab_quality import (
+            canonical_definition,
+            display_vocab_term,
+        )
+
+        term = display_vocab_term(term) or term
+        if not meaning or "important idea in" in meaning.lower():
+            meaning = canonical_definition(term) or meaning
+    except Exception:
+        if term and not term.isupper():
+            term = term[:1].upper() + term[1:]
+    card["term"] = term
     card["definition"] = meaning
     card["simple_explanation"] = meaning
     card["child_friendly"] = meaning
@@ -934,6 +946,7 @@ def apply_content_fidelity(
     out["_content_fidelity"] = {
         "version": FIDELITY_VERSION,
         "smoke_ok": CONTENT_FIDELITY_PUBLISHING_RECOVERY_SMOKE_OK,
+        "applied": True,
         "issues": content_fidelity_issues(out),
     }
     return out
@@ -1013,6 +1026,15 @@ def ensure_classroom_content_fidelity(
         working["_meta"]["content_fidelity_final"] = {
             "issues": final_issues,
             "ok": not final_issues,
+        }
+    stamp = working.get("_content_fidelity")
+    if isinstance(stamp, dict):
+        stamp["applied"] = True
+    else:
+        working["_content_fidelity"] = {
+            "version": FIDELITY_VERSION,
+            "applied": True,
+            "issues": content_fidelity_issues(working),
         }
     return working
 
