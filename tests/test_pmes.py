@@ -95,7 +95,8 @@ def test_vocabulary_flashcard_html_is_premium():
         }
     )
     assert "pmes-flashcard" in html
-    assert "PRESSURE" in html
+    # Markup is Title Case; CSS may still display flashcard headings in small caps.
+    assert "Pressure" in html
     # Product decision: the card shows the word and its meaning only.
     assert "How concentrated a force is on a surface." in html
     assert "Remember" not in html

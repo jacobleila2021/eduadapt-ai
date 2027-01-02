@@ -118,7 +118,15 @@ def test_publication_gate_uses_confidence_gate():
     pkg["standard"]["sections"][0]["body"] = "Important words: foo, bar."
     pkg["_lesson_wall"][0]["idea"] = "Evaporation (key word) means vapour rises into the open air."
     reason = publication_block_reason(pkg)
-    assert reason
+    # Repair-first: chrome is scrubbed, classroom stays open (never quarantine).
+    assert reason == ""
+    blob = (
+        str(pkg["standard"]["sections"][0].get("body") or "")
+        + " "
+        + str(pkg["_lesson_wall"][0].get("idea") or "")
+    ).lower()
+    assert "(key word)" not in blob
+    assert "important words:" not in blob
 
 
 def test_confidence_gate_repairs_missing_wall_stamps_after_polish():
