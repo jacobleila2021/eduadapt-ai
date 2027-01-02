@@ -36,24 +36,34 @@ def _clean_title(raw: str) -> str:
 
 
 def lesson_display_title() -> str:
-    """Actual lesson topic only — prefer AI-detected topic, never the filename 'Sample'."""
+    """Actual lesson topic only — never the filename 'sample'."""
+    from analytics_engine import is_generic_lesson_name, title_case_lesson_name
+
     adaptations = st.session_state.get("adaptations") or {}
     meta = adaptations.get("_meta", {}) if isinstance(adaptations, dict) else {}
     ctx = meta.get("lesson_context") or {}
+    gold = adaptations.get("_gold_master") if isinstance(adaptations, dict) else {}
 
-    # 1. AI-detected topic (most reliable, e.g. "Water Cycle")
-    topic = (ctx.get("topic") or "").strip()
-    # 2. Vocabulary topic
+    topic = str((gold or {}).get("topic") or ctx.get("topic") or "").strip()
     if not topic:
         vocab = adaptations.get("vocabulary") if isinstance(adaptations, dict) else None
         if isinstance(vocab, dict):
             topic = (vocab.get("topic") or "").strip()
-    if topic and topic.lower() not in {"lesson", "lesson vocabulary", "topic", "subject"}:
-        return _clean_title(topic) or "Your Lesson"
+    if topic and not is_generic_lesson_name(topic) and topic.lower() not in {
+        "lesson vocabulary",
+        "topic",
+        "subject",
+    }:
+        return title_case_lesson_name(_clean_title(topic) or topic)
 
-    # 3. Fall back to a cleaned upload filename (strips sample/demo/test/etc.)
     cleaned = _clean_title(st.session_state.get("upload_name", ""))
-    return cleaned or "Your Lesson"
+    if cleaned and not is_generic_lesson_name(cleaned):
+        return title_case_lesson_name(cleaned)
+    analytics = st.session_state.get("analytics") or {}
+    landing = str(analytics.get("lesson_name") or "").strip()
+    if landing and not is_generic_lesson_name(landing):
+        return title_case_lesson_name(landing)
+    return "Your Lesson"
 
 
 def render_action_bar(
@@ -76,26 +86,38 @@ def render_action_bar(
     st.markdown("#### Download, Print & Save")
     c1, c2, c3, c4 = st.columns(4)
 
-    docx_bytes = export_tab_docx(title, content, spec_id)
-    print_single = build_print_html_single(title, content, spec_id)
-    print_all = build_print_html_all(
-        adaptations, lesson_text, base_name, content_for_spec
-    )
+    try:
+        docx_bytes = export_tab_docx(title, content, spec_id)
+    except Exception:
+        docx_bytes = b""
+    try:
+        print_single = build_print_html_single(title, content, spec_id)
+    except Exception:
+        print_single = ""
+    try:
+        print_all = build_print_html_all(
+            adaptations, lesson_text, base_name, content_for_spec
+        )
+    except Exception:
+        print_all = print_single or ""
     try:
         pdf_bytes = export_tab_pdf(title, content, spec_id)
     except Exception:
         pdf_bytes = b""
 
     with c1:
-        st.download_button(
-            "Word (This Version)",
-            data=docx_bytes,
-            file_name=download_filename.rsplit(".", 1)[0] + ".docx",
-            mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            use_container_width=True,
-            key=f"ws_dl_this_{spec_id}",
-            help="Word (DOCX) for this tab only",
-        )
+        if docx_bytes:
+            st.download_button(
+                "Word (This Version)",
+                data=docx_bytes,
+                file_name=download_filename.rsplit(".", 1)[0] + ".docx",
+                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                use_container_width=True,
+                key=f"ws_dl_this_{spec_id}",
+                help="Word (DOCX) for this tab only",
+            )
+        else:
+            st.caption("Word download is unavailable for this version.")
         if pdf_bytes:
             st.download_button(
                 "PDF (This Version)",
@@ -120,53 +142,60 @@ def render_action_bar(
             )
         else:
             st.caption(zip_soft_fail_caption())
-        st.download_button(
-            "Combined HTML Pack",
-            data=print_all,
-            file_name=f"{base_name}_all_adaptations.html",
-            mime="text/html",
-            use_container_width=True,
-            key="ws_dl_all_html",
-        )
+        if print_all:
+            st.download_button(
+                "Combined HTML Pack",
+                data=print_all,
+                file_name=f"{base_name}_all_adaptations.html",
+                mime="text/html",
+                use_container_width=True,
+                key="ws_dl_all_html",
+            )
 
     with c3:
-        st.download_button(
-            "Print This Version",
-            data=print_single,
-            file_name=f"{base_name}_{spec_id}_print.html",
-            mime="text/html",
-            use_container_width=True,
-            key=f"ws_print_this_{spec_id}",
-            help="Open file, then Ctrl+P / Cmd+P (Save as PDF supported)",
-        )
-        st.download_button(
-            "Print All Adaptations",
-            data=print_all,
-            file_name=f"{base_name}_print_all.html",
-            mime="text/html",
-            use_container_width=True,
-            key="ws_print_all_pack",
-            help="Cover + contents + all versions — open, then Ctrl+P",
-        )
+        if print_single:
+            st.download_button(
+                "Print This Version",
+                data=print_single,
+                file_name=f"{base_name}_{spec_id}_print.html",
+                mime="text/html",
+                use_container_width=True,
+                key=f"ws_print_this_{spec_id}",
+                help="Open file, then Ctrl+P / Cmd+P (Save as PDF supported)",
+            )
+        if print_all:
+            st.download_button(
+                "Print All Adaptations",
+                data=print_all,
+                file_name=f"{base_name}_print_all.html",
+                mime="text/html",
+                use_container_width=True,
+                key="ws_print_all_pack",
+                help="Cover + contents + all versions — open, then Ctrl+P",
+            )
 
     with c4:
-        save_pack = build_lesson_save_pack(
-            adaptations=adaptations,
-            meta={
-                "ok": True,
-                "version": "beta",
-            },
-            topic=title,
-        )
-        st.download_button(
-            "Save Lesson Pack",
-            data=save_pack,
-            file_name=f"{base_name}_alora_save.json",
-            mime="application/json",
-            use_container_width=True,
-            key=f"ws_save_pack_{spec_id}",
-            help="Archive this lesson locally (JSON save pack)",
-        )
+        try:
+            save_pack = build_lesson_save_pack(
+                adaptations=adaptations,
+                meta={
+                    "ok": True,
+                    "version": "beta",
+                },
+                topic=title,
+            )
+        except Exception:
+            save_pack = b""
+        if save_pack:
+            st.download_button(
+                "Save Lesson Pack",
+                data=save_pack,
+                file_name=f"{base_name}_alora_save.json",
+                mime="application/json",
+                use_container_width=True,
+                key=f"ws_save_pack_{spec_id}",
+                help="Archive this lesson locally (JSON save pack)",
+            )
         st.download_button(
             "Share Instructions",
             data=build_share_readme(title),
@@ -235,17 +264,20 @@ def render_workspace(
         unsafe_allow_html=True,
     )
 
-    render_action_bar(
-        active_spec["title"],
-        content,
-        spec_id,
-        download_filename,
-        zip_bytes,
-        base_name,
-        adaptations,
-        lesson_text,
-        content_for_spec,
-    )
+    try:
+        render_action_bar(
+            active_spec["title"],
+            content,
+            spec_id,
+            download_filename,
+            zip_bytes,
+            base_name,
+            adaptations,
+            lesson_text,
+            content_for_spec,
+        )
+    except Exception:
+        st.warning("Downloads could not be prepared. You can still read this lesson.")
 
     # Optional LXP Phases 1–2 chrome (default off — preserves existing viewer UX)
     use_lxp = st.toggle(
@@ -286,17 +318,20 @@ def render_workspace(
             },
         )
     else:
-        render_adaptation_viewer(
-            spec_id=spec_id,
-            title=active_spec["title"],
-            content=content,
-            download_filename=download_filename,
-            zip_bytes=zip_bytes,
-            base_name=base_name,
-            api_key=api_key,
-            inline=True,
-            hide_downloads=True,
-            lesson_title=lesson_title,
-        )
+        try:
+            render_adaptation_viewer(
+                spec_id=spec_id,
+                title=active_spec["title"],
+                content=content,
+                download_filename=download_filename,
+                zip_bytes=zip_bytes,
+                base_name=base_name,
+                api_key=api_key,
+                inline=True,
+                hide_downloads=True,
+                lesson_title=lesson_title,
+            )
+        except Exception:
+            st.error("This adaptation could not be drawn. Open another version, or go back and upload again.")
 
     render_bottom_adaptation_bar(category_id, spec_id)

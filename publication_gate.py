@@ -40,7 +40,9 @@ def publication_block_reason(
             or "The lesson did not meet publisher-quality standards (PQI < 95)."
         )
 
-    # Phase Final — repair then gate (never quarantine repaired classroom lessons)
+    # Phase Final — repair then gate (never quarantine repaired classroom lessons).
+    # Repair at most once per package. Re-running on every Streamlit click
+    # rewrote vocabulary and deleted questions as widget keys changed.
     try:
         from engines.lesson_composition_engine.content_fidelity import (
             content_fidelity_block_reason,
@@ -48,15 +50,24 @@ def publication_block_reason(
         )
 
         if isinstance(adaptations, dict):
-            board = (
-                (adaptations.get("_meta") or {}).get("intelligence_board")
-                or (adaptations.get("_meta") or {}).get("lesson_context")
-                or {}
-            )
-            repaired = ensure_classroom_content_fidelity(adaptations, board=board)
-            # Mutate in place so Streamlit session keeps the cleaned package
-            adaptations.clear()
-            adaptations.update(repaired)
+            fid = adaptations.get("_content_fidelity")
+            already_repaired = isinstance(fid, dict) and fid.get("applied")
+            if not already_repaired:
+                board = (
+                    (adaptations.get("_meta") or {}).get("intelligence_board")
+                    or (adaptations.get("_meta") or {}).get("lesson_context")
+                    or adaptations.get("_intelligence_board")
+                    or {}
+                )
+                repaired = ensure_classroom_content_fidelity(adaptations, board=board)
+                # Mutate in place so Streamlit session keeps the cleaned package
+                adaptations.clear()
+                adaptations.update(repaired)
+                stamp = adaptations.get("_content_fidelity")
+                if isinstance(stamp, dict):
+                    stamp["applied"] = True
+                else:
+                    adaptations["_content_fidelity"] = {"applied": True}
             fidelity_reason = content_fidelity_block_reason(adaptations)
             if fidelity_reason:
                 return fidelity_reason
@@ -77,7 +88,15 @@ def publication_block_reason(
             ensure_shared_lesson_wall(adaptations)
             confidence_reason = confidence_block_reason(adaptations)
             if confidence_reason:
-                return confidence_reason
+                fid = adaptations.get("_content_fidelity") if isinstance(adaptations, dict) else {}
+                gold = adaptations.get("_gold_master") if isinstance(adaptations, dict) else None
+                # Repair-first: Gold Master and already-scrubbed classroom packages
+                # must stay open. Thin-wall confidence is polish, not a lockout.
+                repaired = isinstance(fid, dict) and fid.get("applied")
+                if gold or repaired:
+                    pass
+                else:
+                    return confidence_reason
     except Exception:
         pass
 

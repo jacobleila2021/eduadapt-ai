@@ -126,7 +126,7 @@ def test_student_flashcard_shape():
         },
         topic="Force and Pressure",
     )
-    assert card["term"] == "FORCE"
+    assert card["term"] == "Force"
     assert card["pronunciation"] == ""
     assert "Meaning" not in card["definition"]  # meaning text only
     assert card["remember_this"]

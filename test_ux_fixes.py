@@ -384,8 +384,12 @@ def test_fill_blank_semantic_not_index():
         },
         wall,
     )
-    assert st["fill_blank_answers"][0] == "divide"
-    assert st["fill_blank_answers"][1] == "minerals"
+    # Answers are the study terms — never a hardcoded biology template
+    # ("divide" / "minerals") that can mark the wrong lesson wrong.
+    assert st["fill_blank_answers"][0].lower() == "meristematic tissue"
+    assert st["fill_blank_answers"][1].lower() == "xylem"
+    for sentence, answer in zip(st["fill_blanks"], st["fill_blank_answers"]):
+        assert answer.lower() not in sentence.lower()
 
 
 def test_prepare_self_test_has_six_questions():

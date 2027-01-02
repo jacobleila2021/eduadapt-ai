@@ -1656,6 +1656,7 @@ def compose_adaptations_from_clg(
     else:
         lce_std = dict(canonical.get("lce") or {})
         lce_std["gold_standard"] = True
+        lce_std["gold_master"] = True
         lce_std["pedagogy_sequence"] = "explanation_then_diagram"
         canonical["lce"] = lce_std
     core = extract_essential_learning_core(canonical, intelligence)
@@ -1861,6 +1862,37 @@ def compose_adaptations_from_clg(
     return out
 
 
+def _heading_topic_from_text(text: str) -> str:
+    """First curriculum heading — skip lesson-plan chrome such as Learning Objectives."""
+    from engines.lesson_composition_engine.vocab_quality import META_TOPICS, clean_topic
+
+    skip = re.compile(
+        r"(?i)^(grade|class|subject|time|learning objectives?|objectives?|"
+        r"essential question|introduction|direct instruction|guided practice|"
+        r"independent practice|assessment|differentiation)\b"
+    )
+    for line in str(text or "").splitlines():
+        line = re.sub(r"\s+", " ", line).strip(" \t#*-")
+        if len(line) < 8 or skip.match(line) or line.lower() in META_TOPICS:
+            continue
+        if re.search(r"(?i)\bgrade\s*level\b|\bminutes\b|\bstudents will\b", line):
+            continue
+        if line.endswith(".") and len(line.split()) > 8:
+            continue
+        if len(line.split()) > 12:
+            if ":" in line:
+                head = line.split(":", 1)[0].strip()
+                if 2 <= len(head.split()) <= 8:
+                    cleaned = clean_topic(head, fallback="")
+                    if cleaned and cleaned.lower() not in META_TOPICS:
+                        return cleaned
+            continue
+        cleaned = clean_topic(line, fallback="")
+        if cleaned and cleaned.lower() not in META_TOPICS:
+            return cleaned
+    return ""
+
+
 def compose_gold_from_upload(
     lesson_text: str = "",
     *,
@@ -1903,22 +1935,34 @@ def compose_gold_from_upload(
         Path(filename or envelope.get("filename") or "").stem.replace("_", " "),
     ).strip()
     file_topic = re.sub(
-        r"\b(ncert|cbse|class|grade|chapter|pdf)\s*\d*\b",
+        r"\b(ncert|cbse|class|grade|chapter|pdf|sample|demo)\s*\d*\b",
         " ",
         file_topic,
         flags=re.I,
     )
     file_topic = re.sub(r"\s+", " ", file_topic).strip()
+    if re.fullmatch(
+        r"(sample|demo|test|untitled|document|copy|placeholder|example)(\s+(lesson|file|doc))?",
+        file_topic,
+        flags=re.I,
+    ):
+        file_topic = ""
     profile_topic = str(profile.topic or "").strip()
+    heading_topic = _heading_topic_from_text(text)
+    usable_profile = clean_topic(profile_topic, fallback="") if profile_topic else ""
     if topic.strip():
         chosen_topic = topic.strip()
+    elif heading_topic:
+        chosen_topic = heading_topic
+    elif usable_profile and len(usable_profile.split()) <= 8 and "." not in usable_profile:
+        chosen_topic = usable_profile
     elif file_topic and len(file_topic.split()) <= 8 and "." not in file_topic:
         chosen_topic = file_topic
-    elif profile_topic and len(profile_topic.split()) <= 8 and "." not in profile_topic:
-        chosen_topic = profile_topic
     else:
-        chosen_topic = file_topic or profile_topic.split(".")[0][:80]
-    chosen_topic = clean_topic(chosen_topic, fallback=file_topic or "Lesson")
+        chosen_topic = heading_topic or usable_profile or file_topic
+    chosen_topic = clean_topic(
+        chosen_topic, fallback=heading_topic or file_topic or usable_profile or "Lesson"
+    )
     from engines.subject_intelligence_framework.subject_profile import (
         detect_subject_from_text,
     )

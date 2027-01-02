@@ -32,6 +32,8 @@ VOCAB_STOPWORDS = frozenset(
         # Everyday props from teacher warm-ups — never process-stage nodes
         "faucet", "faucets", "tap", "taps", "puddle", "puddles",
         "raindrop", "raindrops", "umbrella", "bucket", "hose",
+        "lake", "lakes", "ocean", "oceans", "liquid", "liquids",
+        "return", "returns", "gather", "gathers", "adds", "add",
         # Sentence scraps from NCERT intros that must never become concept titles
         "previous", "evious", "classes", "tastes", "bitter", "sour", "respectively",
         "learnt", "learned", "provided", "tubes", "activity", "chapter", "understanding",
@@ -1021,6 +1023,12 @@ def is_junk_term(term: str) -> bool:
         "plants",
         "atmosphere",
         "oceans",
+        "ocean",
+        "lake",
+        "lakes",
+        "liquid",
+        "liquids",
+        "water cycle evaporation",
         "the field",
         "the wire xy",
         "theend pointing towards north",
@@ -1111,6 +1119,41 @@ def is_junk_term(term: str) -> bool:
     if key.endswith("'s") and len(key) <= 8:
         return True
     if key in {"explain", "describe", "define", "minutes", "diagram"}:
+        return True
+    return False
+
+
+def display_vocab_term(term: str) -> str:
+    """Title-case a study term. Keep short acronyms; never shout in ALL CAPS."""
+    raw = re.sub(r"\s+", " ", str(term or "")).strip()
+    if not raw:
+        return ""
+    if raw.isupper() and 2 <= len(raw) <= 5:
+        return raw
+    parts: list[str] = []
+    for word in raw.replace("_", " ").split():
+        if word.isupper() and 2 <= len(word) <= 5:
+            parts.append(word)
+        else:
+            parts.append(word[:1].upper() + word[1:].lower() if word else word)
+    return " ".join(parts)
+
+
+def _is_title_echo_definition(term: str, definition: str, topic: str) -> bool:
+    """True when the 'definition' is only the document title/subtitle restated."""
+    d = re.sub(r"\s+", " ", str(definition or "").lower()).strip(" .")
+    t = re.sub(r"\s+", " ", str(topic or "").lower())
+    n = str(term or "").strip().lower()
+    if n.startswith("the "):
+        n = n[4:]
+    if not d or not n:
+        return False
+    rest = re.sub(re.escape(n), "", d, count=1)
+    rest = re.sub(r"^the\s+", "", rest.strip())
+    rest = re.sub(r"^(is|are|means)\s+", "", rest).strip(" :.-")
+    if not rest:
+        return True
+    if t and rest in t:
         return True
     return False
 
@@ -1262,8 +1305,15 @@ def normalize_vocab_items(
         term = repair_ocr_prose(term).strip() or term
         if is_junk_term(term):
             continue
+        term = display_vocab_term(term) or term
         key = term.lower()
+        if key.startswith("the "):
+            key = key[4:]
         if key in seen:
+            continue
+        if " evaporation" in key and key != "evaporation":
+            continue
+        if " is " in key or " are " in key or len(term.split()) > 6:
             continue
 
         # Prefer scientific canonical wording for known curriculum packs
@@ -1310,6 +1360,7 @@ def normalize_vocab_items(
             or "is taught in this lesson" in definition.lower()
             or "one of the ideas taught" in definition.lower()
             or is_ocr_garbage_claim(definition)
+            or _is_title_echo_definition(term, definition, topic)
         ):
             continue
 
@@ -1320,7 +1371,7 @@ def normalize_vocab_items(
         picture = picture_cue_for_term(term, definition=definition)
         out.append(
             {
-                "term": term[:1].upper() + term[1:] if term else term,
+                "term": display_vocab_term(term) or term,
                 "definition": definition,
                 "academic_definition": definition,
                 "simple_explanation": build_student_definition(term, definition, topic=topic) or definition,
