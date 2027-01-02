@@ -8,8 +8,24 @@ raw Flesch–Kincaid when a curriculum grade is stated (e.g. Class 8 PDF).
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 import textstat
+
+_SUBJECT_LABELS = {
+    "science": "Science",
+    "physics": "Physics",
+    "chemistry": "Chemistry",
+    "biology": "Biology",
+    "mathematics": "Mathematics",
+    "english": "English",
+    "history": "History",
+    "geography": "Geography",
+    "civics": "Civics",
+    "social_science": "Social Science",
+    "computer_science": "Computer Science",
+    "general": "General",
+}
 
 # Explicit curriculum labels beat readability estimates for Indian board PDFs.
 _GRADE_PATTERNS = (
@@ -48,7 +64,7 @@ def _roman_or_int(token: str) -> int | None:
 def detect_stated_grade(*sources: str) -> int | None:
     """Return Class/Grade 1–12 when the upload name or lesson text states it."""
     for source in sources:
-        text = source or ""
+        text = (source or "").replace("_", " ").replace("-", " ")
         if not text.strip():
             continue
         # Prefer filename-style hits in the first 400 chars + full name separately
@@ -167,22 +183,61 @@ def estimate_reading_level(text: str, *, source_name: str = "") -> str:
     return "College level"
 
 
+def humanize_subject(subject_key: str) -> str:
+    key = str(subject_key or "").strip().lower()
+    if not key:
+        return "—"
+    return _SUBJECT_LABELS.get(key, key.replace("_", " ").title())
+
+
+def lesson_name_from_source(source_name: str) -> str:
+    stem = Path(str(source_name or "")).stem.replace("_", " ").replace("-", " ")
+    stem = re.sub(
+        r"\b(ncert|cbse|class|grade|chapter|pdf|docx|pptx)\s*\d*\b",
+        " ",
+        stem,
+        flags=re.I,
+    )
+    stem = re.sub(r"\s+", " ", stem).strip(" .,:-")
+    return stem or "Lesson"
+
+
+def enrich_lesson_identity(
+    analytics: dict,
+    *,
+    topic: str = "",
+    subject: str = "",
+    filename: str = "",
+) -> dict:
+    """Fill landing Subject / Lesson / Grade from Gold Master + upload."""
+    out = dict(analytics or {})
+    name = str(topic or "").strip() or lesson_name_from_source(filename)
+    out["lesson_name"] = name or out.get("lesson_name") or "Lesson"
+    out["subject"] = humanize_subject(subject) if subject else (out.get("subject") or "—")
+    out["grade"] = str(out.get("reading_level") or "—")
+    return out
+
+
 def build_analytics_report(text: str, *, source_name: str = "") -> dict:
     """
-    Bundle all analytics into one dictionary for the UI.
+    Bundle lesson identity for the landing page.
 
     Args:
         text: Extracted lesson text.
         source_name: Upload filename used to resolve Class/Grade labels.
 
     Returns:
-        Dict with complexity_score, reading_level, and objective_count.
+        Dict with subject, lesson_name, grade (complexity is not shown).
     """
     stated = detect_stated_grade(source_name or "", (text or "")[:4000])
+    grade_label = estimate_reading_level(text, source_name=source_name)
     return {
         "complexity_score": compute_lesson_complexity_score(text),
-        "reading_level": estimate_reading_level(text, source_name=source_name),
+        "reading_level": grade_label,
         "objective_count": count_learning_objectives(text),
         "grade_source": "document_label" if stated is not None else "readability",
         "stated_grade": stated,
+        "subject": "—",
+        "lesson_name": lesson_name_from_source(source_name),
+        "grade": grade_label if grade_label != "N/A" else "—",
     }

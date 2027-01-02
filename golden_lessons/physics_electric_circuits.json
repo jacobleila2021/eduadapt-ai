@@ -1,91 +1,276 @@
 {
   "id": "physics_electric_circuits",
   "subject": "physics",
-  "topic": "Electric Circuits",
+  "topic": "Electricity",
   "stage": "middle",
   "pqi_target": 98,
   "min_sections": 10,
   "min_vocab_cards": 5,
+  "gold_master_id": "electricity.cbse.8-10",
+  "claim_board_hash": "423a3a69d6b50d4a",
   "required_roles": [
-    "hook",
+    "introduction",
     "visual",
     "concept",
-    "simple_explanation",
-    "real_life_example",
     "worked_example",
     "practice_question",
+    "exam_question",
+    "hots_question",
     "summary",
-    "reflection",
-    "application"
+    "reflection"
   ],
   "educational_personality": "exceptional classroom teacher; cream textbook; diagram teaches",
+  "claim_board": {
+    "verified_claims": [
+      "Electric current is the rate of flow of electric charge through a conductor.",
+      "An electric circuit is a closed path that allows electric current to flow.",
+      "Potential difference between two points is the work done to move a unit charge from one point to the other.",
+      "Resistance is the property of a conductor that opposes the flow of electric current.",
+      "Ohm's law states that V = IR at constant temperature.",
+      "In a series combination, resistors are joined end to end so the same current flows through each.",
+      "In a parallel combination, resistors share the same potential difference.",
+      "Electric power is the rate of consumption of electrical energy.",
+      "The heating effect of electric current is used in devices such as the electric iron, toaster, and fuse.",
+      "The commercial unit of electrical energy is the kilowatt hour."
+    ],
+    "formulae": [
+      {
+        "name": "Ohm's law",
+        "statement": "V = IR (constant temperature)"
+      },
+      {
+        "name": "Series resistance",
+        "statement": "R_s = R_1 + R_2 + R_3 + …"
+      },
+      {
+        "name": "Parallel resistance",
+        "statement": "1/R_p = 1/R_1 + 1/R_2 + 1/R_3 + …"
+      },
+      {
+        "name": "Electric power",
+        "statement": "P = VI = I²R = V²/R"
+      },
+      {
+        "name": "Electrical energy",
+        "statement": "1 kWh = 3.6 × 10^6 J"
+      }
+    ],
+    "misconceptions": [
+      {
+        "label": "Current is used up in the bulb.",
+        "correction": "The same current leaves the cell and returns to it. The bulb converts electrical energy into light and heat; it does not consume charge."
+      },
+      {
+        "label": "A thicker wire has more resistance because there is more material.",
+        "correction": "Resistance falls when the cross-section area rises. A thick wire of the same material and length lets current pass more easily than a thin wire."
+      },
+      {
+        "label": "Household lamps are wired in series like cheap fairy lights.",
+        "correction": "Home appliances are wired in parallel so each receives the same voltage and can be switched independently."
+      },
+      {
+        "label": "A fuse in parallel still protects the circuit.",
+        "correction": "A fuse must be in series with the load. Only then does the whole current pass through it, so it can melt and break the path."
+      }
+    ],
+    "hash": "423a3a69d6b50d4a"
+  },
   "lesson": {
-    "big_idea": "An electric circuit is a complete path for current. A break anywhere stops the flow.",
+    "big_idea": "Electric current is charge moving around a complete circuit. Potential difference drives that flow, resistance opposes it, and Ohm's law ties the three together: V = IR.",
     "sections": [
       {
-        "title": "Have You Wondered?",
-        "role": "hook",
-        "body": "Why does a torch stay dark when one wire is loose? Electricity needs a complete loop."
+        "title": "Introduction",
+        "role": "introduction",
+        "body": "A torch that will not light is usually a broken loop, not a mystery. Charge must leave the cell, pass through the filament, and return. Electric current is the rate of flow of electric charge through a conductor. This lesson follows that loop from the cell to the bulb and back, then uses Ohm's law to predict how large the current will be."
       },
       {
-        "title": "Using the Diagram",
-        "role": "visual",
-        "body": "Follow Cell \u2192 Switch \u2192 Bulb \u2192 Wire back to the cell. If any link is open, the bulb stays off."
-      },
-      {
-        "title": "Concept: Circuit",
+        "title": "Electric current",
         "role": "concept",
-        "body": "A circuit is a closed path that lets electric current travel from the power source through components and back again."
+        "body": "Electric current is the rate of flow of electric charge through a conductor. If one coulomb of charge passes a point each second, the current is one ampere. In diagrams, arrows of conventional current leave the positive terminal of the cell and travel toward the negative terminal — opposite to the motion of electrons. A current exists only while the path stays closed."
       },
       {
-        "title": "Say It Simply",
-        "role": "simple_explanation",
-        "body": "Think of current like a bicycle on a track: it only keeps going if the track is unbroken."
+        "title": "Electric circuit",
+        "role": "concept",
+        "body": "An electric circuit is a closed path that allows electric current to flow. The cell supplies energy, wires carry charge, the switch opens or closes the path, and the bulb converts electrical energy into light. A loose connection anywhere is an open circuit: the current falls to zero and the bulb stays dark. The labelled series circuit in this lesson is that closed path drawn with standard symbols."
       },
       {
-        "title": "In Real Life",
-        "role": "real_life_example",
-        "body": "When fairy lights fail because one bulb is out, that broken bulb opens the series path."
+        "title": "Potential difference",
+        "role": "concept",
+        "body": "Potential difference between two points is the work done to move a unit charge from one point to the other. Its SI unit is the volt (V). A 1.5 V cell does 1.5 joules of work on each coulomb that leaves it. A voltmeter is connected in parallel across the component whose potential difference you need. Without a potential difference, charge has no reason to move around the loop."
       },
       {
-        "title": "Worked Example",
+        "title": "Resistance",
+        "role": "concept",
+        "body": "Resistance is the property of a conductor that opposes the flow of electric current. The SI unit is the ohm (Ω). A longer wire, a thinner wire, or a material with high resistivity all raise resistance. Current flows more easily through a thick wire than through a thin wire of the same material and length, because the larger area lowers R. In circuit symbols, a resistor is the zigzag on the series–parallel diagram."
+      },
+      {
+        "title": "Ohm's law",
+        "role": "concept",
+        "body": "Ohm's law states that V = IR at constant temperature. Double the potential difference across a metallic conductor and, if temperature stays the same, the current doubles. R = V/I is then a constant for that conductor. A 3 V cell driving 0.50 A through a bulb means the filament has R = 3.0 / 0.50 = 6.0 Ω. Heating a filament changes R, which is why the law is stated at constant temperature."
+      },
+      {
+        "title": "Series combination",
+        "role": "concept",
+        "body": "In a series combination, resistors are joined end to end so the same current flows through each. There is only one path, so equivalent resistance is the sum: R_s = R_1 + R_2 + R_3 + …. Two 4 Ω resistors in series behave as 8 Ω. If one filament in a series string breaks, the single path opens and every lamp goes dark — the cheap-fairy-light failure."
+      },
+      {
+        "title": "Parallel combination",
+        "role": "concept",
+        "body": "In a parallel combination, resistors share the same potential difference. Each branch is its own path: 1/R_p = 1/R_1 + 1/R_2 + 1/R_3 + …. Household lamps, fans and sockets are wired this way so one switch does not darken the whole room. Adding a parallel branch lowers the equivalent resistance and draws a larger total current from the supply."
+      },
+      {
+        "title": "Electric power and heating",
+        "role": "concept",
+        "body": "Electric power is the rate of consumption of electrical energy. P = VI = I²R = V²/R, and the SI unit is the watt. The heating effect of electric current is used in devices such as the electric iron, toaster, and fuse. A fuse is a short wire of low melting point placed in series; too large a current melts it and opens the path. The commercial unit of electrical energy is the kilowatt hour: 1 kWh = 3.6 × 10^6 J."
+      },
+      {
+        "title": "Worked example",
         "role": "worked_example",
-        "body": "Draw a cell, switch, and bulb in a loop. Open the switch and predict: current stops, so the bulb goes dark."
+        "body": "An electric motor takes 5 A from a 220 V line. Find its power, then the energy used in 2 hours.\nStep 1. Power is P = VI = 220 × 5 = 1100 W, which is 1.1 kW.\nStep 2. Energy in joule is P × t = 1100 × (2 × 3600) = 7.92 × 10^6 J.\nStep 3. In commercial units, energy = 1.1 kW × 2 h = 2.2 kWh.\nThe same three quantities — V, I and t — decide both the glow of a bulb and the bill at the meter."
       },
       {
-        "title": "Try This",
+        "title": "Practice Questions",
         "role": "practice_question",
-        "body": "Point to the switch on the diagram and explain what open and closed mean for the bulb."
+        "body": "1. Why does a torch stay dark when its switch is open?\nAnswer: An open switch breaks the closed path. Electric current needs a complete circuit from the cell, through the bulb, and back. No closed path means no current, so the filament stays cold and dark.\n\n2. A 3 V cell drives 0.50 A through a bulb. Find the resistance of the bulb.\nAnswer: Ohm's law: R = V/I = 3.0 / 0.50 = 6.0 Ω. The filament opposes current with 6 ohm of resistance at that temperature.\n\n3. Two 4 Ω resistors are joined in series. What is the equivalent resistance?\nAnswer: In series the same current flows through each resistor, so R_s = 4 + 4 = 8 Ω."
       },
       {
-        "title": "Lesson Summary",
+        "title": "Exam Questions",
+        "role": "exam_question",
+        "body": "1. On what factors does the resistance of a conductor depend?\nAnswer: Resistance of a conductor depends on its length (R increases with length), area of cross-section (R decreases when area increases), and the material (resistivity). Temperature also changes resistance for most metals.\n\n2. Will current flow more easily through a thick wire or a thin wire of the same material and length? Give the reason.\nAnswer: Current flows more easily through the thick wire. A larger cross-section area lowers resistance, so for the same potential difference the current I = V/R is larger.\n\n3. An electric motor takes 5 A from a 220 V line. Determine the power of the motor.\nAnswer: P = VI = 220 × 5 = 1100 W. The motor converts 1100 joules of electrical energy each second."
+      },
+      {
+        "title": "HOTS Questions",
+        "role": "hots_question",
+        "body": "1. Why is a fuse always connected in series in a household circuit? What would happen if it were connected in parallel with the appliance?\nAnswer: The fuse must carry the full current of the load so that an overload melts it and opens the path. In parallel, most of the current would bypass the fuse through the appliance, so the fuse would not blow and the wiring could overheat.\n\n2. Cheap fairy lights often go dark when one bulb fails, but a ceiling fan and a lamp in the same room can still work if one is off. Explain using series and parallel combination.\nAnswer: Fairy lights are usually a series string: one broken filament opens the only path, so current stops everywhere. The fan and lamp are in parallel: each has its own path from the supply, so switching one off does not break the other path."
+      },
+      {
+        "title": "What you have learnt",
         "role": "summary",
-        "body": "Current needs a complete circuit. A cell supplies energy; wires carry it; a switch can open or close the path."
+        "body": "• Electric current is a flow of charge; its SI unit is the ampere.\n• An electric circuit must be a closed path.\n• Potential difference is measured in volts; resistance in ohms.\n• Ohm's law: V is proportional to I at constant temperature, V = IR.\n• Series: R_s = R_1 + R_2 + R_3. Parallel: 1/R_p = 1/R_1 + 1/R_2 + 1/R_3.\n• Electric power P = VI = I²R = V²/R. 1 kWh = 3.6 × 10^6 J.\n• A fuse in series uses the heating effect as a safety break."
       },
       {
-        "title": "Think About It",
+        "title": "If the torch stays dark",
         "role": "reflection",
-        "body": "Where do you use a switch at home? Explain how it changes the circuit."
+        "body": "Name the first symbol you would check on the series circuit — cell, switch, bulb, or wire — and say whether that fault would open the loop or only dim the glow."
       },
       {
-        "title": "Apply Your Learning",
-        "role": "application",
-        "body": "Build a safe paper model of a circuit and label each part with its job."
+        "title": "A labelled series circuit",
+        "role": "visual",
+        "body": "The cream diagram shows a cell, a closed switch, a bulb and an ammeter in one loop. Start at the long line of the cell (positive) and follow the teal arrows of conventional current around to the bulb and back. The second diagram compares two zigzags on one path (series) with two zigzags on two paths (parallel). Point to each symbol and name its job before you leave the page."
+      },
+      {
+        "title": "Common misconceptions",
+        "role": "common_misconception",
+        "body": "Current is not used up in the bulb — the same current returns to the cell. A thicker wire has less resistance, not more. Home wiring is parallel, not a series string. A fuse protects only when it sits in series with the load."
       }
     ],
     "diagram_package": {
-      "title": "Electric Circuits",
-      "caption": "Cell \u2192 Switch \u2192 Bulb \u2192 Wire",
-      "explanation": "This diagram teaches how the ideas in Electric Circuits connect.",
-      "practice_question": "Point to Cell and explain what it provides in the circuit.",
+      "title": "Electricity",
+      "caption": "Closed series circuit, then series versus parallel resistors.",
+      "explanation": "The loop diagram teaches current as a complete path.",
+      "practice_question": "Point to the switch and say what happens to the bulb when it opens.",
       "callouts": [
-        "Label: Cell",
-        "Label: Switch",
-        "Label: Bulb",
-        "Label: Wire"
+        "cell",
+        "switch",
+        "bulb",
+        "ammeter",
+        "series",
+        "parallel"
       ]
     },
-    "svg_diagram": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"440\" height=\"150\" viewBox=\"0 0 440 150\" role=\"img\" aria-label=\"Electric Circuits\"><rect width=\"100%\" height=\"100%\" fill=\"#FFF9EE\"/><text x=\"220\" y=\"28\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"16\" fill=\"#0B2E59\">Electric Circuits</text><rect x=\"22\" y=\"55\" width=\"90\" height=\"48\" rx=\"14\" fill=\"#e6f7f8\" stroke=\"#0B2E59\"/><text x=\"67\" y=\"85\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#0B2E59\">Cell</text><line x1=\"112\" y1=\"79\" x2=\"124\" y2=\"79\" stroke=\"#008C95\" stroke-width=\"2\"/><rect x=\"124\" y=\"55\" width=\"90\" height=\"48\" rx=\"14\" fill=\"#e3f2fd\" stroke=\"#0B2E59\"/><text x=\"169\" y=\"85\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#0B2E59\">Switch</text><line x1=\"214\" y1=\"79\" x2=\"226\" y2=\"79\" stroke=\"#008C95\" stroke-width=\"2\"/><rect x=\"226\" y=\"55\" width=\"90\" height=\"48\" rx=\"14\" fill=\"#ecfdf5\" stroke=\"#0B2E59\"/><text x=\"271\" y=\"85\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#0B2E59\">Bulb</text><line x1=\"316\" y1=\"79\" x2=\"328\" y2=\"79\" stroke=\"#008C95\" stroke-width=\"2\"/><rect x=\"328\" y=\"55\" width=\"90\" height=\"48\" rx=\"14\" fill=\"#fff7ed\" stroke=\"#0B2E59\"/><text x=\"373\" y=\"85\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#0B2E59\">Wire</text></svg>",
-    "flowchart_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"440\" height=\"150\" viewBox=\"0 0 440 150\" role=\"img\" aria-label=\"Electric Circuits\"><rect width=\"100%\" height=\"100%\" fill=\"#FFF9EE\"/><text x=\"220\" y=\"28\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"16\" fill=\"#0B2E59\">Electric Circuits</text><rect x=\"22\" y=\"55\" width=\"90\" height=\"48\" rx=\"14\" fill=\"#e6f7f8\" stroke=\"#0B2E59\"/><text x=\"67\" y=\"85\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#0B2E59\">Cell</text><line x1=\"112\" y1=\"79\" x2=\"124\" y2=\"79\" stroke=\"#008C95\" stroke-width=\"2\"/><rect x=\"124\" y=\"55\" width=\"90\" height=\"48\" rx=\"14\" fill=\"#e3f2fd\" stroke=\"#0B2E59\"/><text x=\"169\" y=\"85\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#0B2E59\">Switch</text><line x1=\"214\" y1=\"79\" x2=\"226\" y2=\"79\" stroke=\"#008C95\" stroke-width=\"2\"/><rect x=\"226\" y=\"55\" width=\"90\" height=\"48\" rx=\"14\" fill=\"#ecfdf5\" stroke=\"#0B2E59\"/><text x=\"271\" y=\"85\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#0B2E59\">Bulb</text><line x1=\"316\" y1=\"79\" x2=\"328\" y2=\"79\" stroke=\"#008C95\" stroke-width=\"2\"/><rect x=\"328\" y=\"55\" width=\"90\" height=\"48\" rx=\"14\" fill=\"#fff7ed\" stroke=\"#0B2E59\"/><text x=\"373\" y=\"85\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#0B2E59\">Wire</text></svg>"
+    "svg_diagram": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"560\" height=\"280\" viewBox=\"0 0 560 280\" role=\"img\" aria-label=\"Series circuit with cell, closed switch, bulb and ammeter\"><rect width=\"100%\" height=\"100%\" fill=\"#FFF9EE\"/><text x=\"280\" y=\"22\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"15\" fill=\"#0B2E59\">A closed series circuit</text>\n<g fill=\"none\" stroke=\"#0B2E59\" stroke-width=\"2.2\" stroke-linecap=\"round\">\n  <!-- outer loop -->\n  <path d=\"M88 86 H 470 V 210 H 88 V 86\"/>\n  <!-- cell: long positive, short negative -->\n  <line x1=\"88\" y1=\"118\" x2=\"88\" y2=\"178\" stroke-width=\"4\"/>\n  <line x1=\"100\" y1=\"128\" x2=\"100\" y2=\"168\" stroke-width=\"2.4\"/>\n  <!-- closed switch on top rail -->\n  <line x1=\"230\" y1=\"86\" x2=\"268\" y2=\"86\"/>\n  <circle cx=\"230\" cy=\"86\" r=\"3.5\" fill=\"#0B2E59\"/>\n  <circle cx=\"268\" cy=\"86\" r=\"3.5\" fill=\"#0B2E59\"/>\n  <!-- bulb: circle with filament cross -->\n  <circle cx=\"470\" cy=\"148\" r=\"22\"/>\n  <path d=\"M456 134 L 484 162 M 484 134 L 456 162\"/>\n  <!-- ammeter -->\n  <circle cx=\"278\" cy=\"210\" r=\"18\"/>\n</g>\n<text x=\"64\" y=\"152\" font-family=\"Georgia, serif\" font-size=\"13\" fill=\"#0B2E59\">+</text>\n<text x=\"108\" y=\"152\" font-family=\"Georgia, serif\" font-size=\"13\" fill=\"#0B2E59\">−</text>\n<text x=\"70\" y=\"202\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#374151\">cell</text>\n<text x=\"236\" y=\"72\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#374151\">switch (closed)</text>\n<text x=\"488\" y=\"152\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#374151\">bulb</text>\n<text x=\"270\" y=\"216\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"13\" fill=\"#0B2E59\">A</text>\n<text x=\"278\" y=\"246\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#374151\">ammeter</text>\n<!-- conventional current arrows -->\n<g fill=\"#008C95\" stroke=\"#008C95\">\n  <path d=\"M150 86 l10 -5 v10 z\"/>\n  <path d=\"M360 86 l10 -5 v10 z\"/>\n  <path d=\"M470 190 l-5 10 h10 z\"/>\n  <path d=\"M160 210 l-10 5 v-10 z\"/>\n</g>\n<text x=\"320\" y=\"58\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#008C95\">conventional current I</text>\n<text x=\"280\" y=\"268\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#111827\">Closed path: charge leaves the cell, lights the bulb, and returns.</text>\n</svg>",
+    "flowchart_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"560\" height=\"280\" viewBox=\"0 0 560 280\" role=\"img\" aria-label=\"Series circuit with cell, closed switch, bulb and ammeter\"><rect width=\"100%\" height=\"100%\" fill=\"#FFF9EE\"/><text x=\"280\" y=\"22\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"15\" fill=\"#0B2E59\">A closed series circuit</text>\n<g fill=\"none\" stroke=\"#0B2E59\" stroke-width=\"2.2\" stroke-linecap=\"round\">\n  <!-- outer loop -->\n  <path d=\"M88 86 H 470 V 210 H 88 V 86\"/>\n  <!-- cell: long positive, short negative -->\n  <line x1=\"88\" y1=\"118\" x2=\"88\" y2=\"178\" stroke-width=\"4\"/>\n  <line x1=\"100\" y1=\"128\" x2=\"100\" y2=\"168\" stroke-width=\"2.4\"/>\n  <!-- closed switch on top rail -->\n  <line x1=\"230\" y1=\"86\" x2=\"268\" y2=\"86\"/>\n  <circle cx=\"230\" cy=\"86\" r=\"3.5\" fill=\"#0B2E59\"/>\n  <circle cx=\"268\" cy=\"86\" r=\"3.5\" fill=\"#0B2E59\"/>\n  <!-- bulb: circle with filament cross -->\n  <circle cx=\"470\" cy=\"148\" r=\"22\"/>\n  <path d=\"M456 134 L 484 162 M 484 134 L 456 162\"/>\n  <!-- ammeter -->\n  <circle cx=\"278\" cy=\"210\" r=\"18\"/>\n</g>\n<text x=\"64\" y=\"152\" font-family=\"Georgia, serif\" font-size=\"13\" fill=\"#0B2E59\">+</text>\n<text x=\"108\" y=\"152\" font-family=\"Georgia, serif\" font-size=\"13\" fill=\"#0B2E59\">−</text>\n<text x=\"70\" y=\"202\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#374151\">cell</text>\n<text x=\"236\" y=\"72\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#374151\">switch (closed)</text>\n<text x=\"488\" y=\"152\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#374151\">bulb</text>\n<text x=\"270\" y=\"216\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"13\" fill=\"#0B2E59\">A</text>\n<text x=\"278\" y=\"246\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#374151\">ammeter</text>\n<!-- conventional current arrows -->\n<g fill=\"#008C95\" stroke=\"#008C95\">\n  <path d=\"M150 86 l10 -5 v10 z\"/>\n  <path d=\"M360 86 l10 -5 v10 z\"/>\n  <path d=\"M470 190 l-5 10 h10 z\"/>\n  <path d=\"M160 210 l-10 5 v-10 z\"/>\n</g>\n<text x=\"320\" y=\"58\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#008C95\">conventional current I</text>\n<text x=\"280\" y=\"268\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#111827\">Closed path: charge leaves the cell, lights the bulb, and returns.</text>\n</svg>",
+    "concept_map_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"560\" height=\"268\" viewBox=\"0 0 560 268\" role=\"img\" aria-label=\"Series resistors on one path versus parallel resistors on two paths\"><rect width=\"100%\" height=\"100%\" fill=\"#FFF9EE\"/><text x=\"280\" y=\"22\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"15\" fill=\"#0B2E59\">Series and parallel resistors</text>\n<text x=\"140\" y=\"48\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"13\" fill=\"#0B2E59\">Series — one path</text>\n<text x=\"420\" y=\"48\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"13\" fill=\"#0B2E59\">Parallel — two paths</text>\n<g fill=\"none\" stroke=\"#0B2E59\" stroke-width=\"2.2\" stroke-linecap=\"round\">\n  <!-- series cell -->\n  <line x1=\"48\" y1=\"90\" x2=\"48\" y2=\"150\" stroke-width=\"4\"/>\n  <line x1=\"58\" y1=\"100\" x2=\"58\" y2=\"140\"/>\n  <path d=\"M58 120 H 90\"/>\n  <!-- zig zag R1 -->\n  <path d=\"M90 120 l8 -10 8 20 8 -20 8 20 8 -10\"/>\n  <path d=\"M130 120 H 150\"/>\n  <!-- zig zag R2 -->\n  <path d=\"M150 120 l8 -10 8 20 8 -20 8 20 8 -10\"/>\n  <path d=\"M190 120 H 232 V 170 H 48 V 150\"/>\n  <!-- parallel cell -->\n  <line x1=\"328\" y1=\"90\" x2=\"328\" y2=\"150\" stroke-width=\"4\"/>\n  <line x1=\"338\" y1=\"100\" x2=\"338\" y2=\"140\"/>\n  <path d=\"M338 120 H 368\"/>\n  <path d=\"M368 88 H 500 V 120\"/>\n  <path d=\"M368 152 H 500 V 120\"/>\n  <path d=\"M400 88 l8 -10 8 20 8 -20 8 20 8 -10\"/>\n  <path d=\"M400 152 l8 -10 8 20 8 -20 8 20 8 -10\"/>\n  <path d=\"M500 120 H 532 V 170 H 328 V 150\"/>\n</g>\n<text x=\"110\" y=\"96\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#008C95\">R₁</text>\n<text x=\"170\" y=\"96\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#008C95\">R₂</text>\n<text x=\"140\" y=\"196\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#111827\">Rₛ = R₁ + R₂</text>\n<text x=\"428\" y=\"74\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#008C95\">R₁</text>\n<text x=\"428\" y=\"186\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#008C95\">R₂</text>\n<text x=\"420\" y=\"216\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#111827\">1/Rₚ = 1/R₁ + 1/R₂</text>\n<text x=\"280\" y=\"248\" text-anchor=\"middle\" font-family=\"Georgia, serif\" font-size=\"12\" fill=\"#374151\">Same current in series. Same potential difference in parallel.</text>\n</svg>"
+  },
+  "visual_fork": {
+    "big_idea": "Read the circuit first. A closed loop lights the bulb; an open switch stops the flow. Series is one path, parallel is two, and the meters on the diagram are Ohm's law in action.",
+    "pedagogy_sequence": "visual_first",
+    "sections": [
+      {
+        "title": "Follow the current around this loop",
+        "role": "visual",
+        "body": "Begin with the labelled series circuit, not with a definition. The long line of the cell is positive; the short line is negative. Teal arrows mark conventional current. Trace: cell → closed switch → bulb → ammeter → cell. If you can point to each symbol, you already hold the lesson. The second diagram splits the story: one path (series) versus two paths (parallel)."
+      },
+      {
+        "title": "Introduction",
+        "role": "introduction",
+        "body": "The picture is a working torch drawn as symbols. Charge leaves the cell only because the switch is closed and the wires complete the loop. Keep that picture in view. Every idea below is a name for something you can already see: the flow, the break, the zigzag, the two-path drawing, and the meters that make Ohm's law visible."
+      },
+      {
+        "title": "Current in the loop",
+        "role": "concept",
+        "body": "The teal arrows are electric current: Electric current is the rate of flow of electric charge through a conductor. At the ammeter the same current that left the cell is still there — the bulb did not use it up. One ampere means one coulomb passing that ammeter each second. If the loop broke, the arrows would stop; current is not a substance stored in the wires."
+      },
+      {
+        "title": "Open and closed paths",
+        "role": "concept",
+        "body": "An electric circuit is a closed path that allows electric current to flow. Look at the open-and-closed pair: the left panel lifts the switch, the path breaks, the bulb stays dark. The right panel lays the switch bar across the gap, the loop is complete, the filament can glow. A torch with a loose battery spring is the left panel in your hand."
+      },
+      {
+        "title": "Two paths instead of one",
+        "role": "concept",
+        "body": "The right-hand resistor diagram is the household pattern. In a parallel combination, resistors share the same potential difference. Each zigzag has its own route back to the cell, so 1/R_p = 1/R_1 + 1/R_2 + 1/R_3 + …. Switch one branch off and the other branch still runs — unlike a series fairy-light string. Adding a branch lowers equivalent resistance and draws more total current."
+      },
+      {
+        "title": "One path, several zigzags",
+        "role": "concept",
+        "body": "The left-hand resistor diagram is a single road. In a series combination, resistors are joined end to end so the same current flows through each. Equivalent resistance adds: R_s = R_1 + R_2 + R_3 + …. Two 4 Ω zigzags in that line behave as 8 Ω. Break one zigzag and the whole road closes."
+      },
+      {
+        "title": "Energy given by the cell",
+        "role": "concept",
+        "body": "The cell's long and short lines are not decoration. Potential difference between two points is the work done to move a unit charge from one point to the other. A 1.5 V cell does 1.5 J of work on each coulomb that leaves the positive terminal. A voltmeter would sit across the bulb, in parallel with it, not in the main loop like the ammeter."
+      },
+      {
+        "title": "The zigzag that resists",
+        "role": "concept",
+        "body": "Each zigzag is resistance. Resistance is the property of a conductor that opposes the flow of electric current. The SI unit is the ohm. Stretch the zigzag (longer wire) or squeeze it (thinner wire) and R rises. A thick copper wire is a short, wide zigzag: current flows more easily than through a thin wire of the same material and length."
+      },
+      {
+        "title": "Reading Ohm's law from the meters",
+        "role": "concept",
+        "body": "If the cell is 3 V and the ammeter reads 0.50 A, Ohm's law states that V = IR at constant temperature, so R = 3.0 / 0.50 = 6.0 Ω. The meters are the law: potential difference across the filament, current through it, resistance of it. Heat the filament and R changes, which is why the law is quoted at constant temperature. Double V on the same cold resistor and I doubles."
+      },
+      {
+        "title": "Why the bulb glows",
+        "role": "concept",
+        "body": "The filament is thin and has high resistance, so I²R heating lights it. Electric power is the rate of consumption of electrical energy: P = VI = I²R = V²/R. The heating effect of electric current is used in devices such as the electric iron, toaster, and fuse. The commercial unit of electrical energy is the kilowatt hour. 1 kWh = 3.6 × 10^6 J."
+      },
+      {
+        "title": "Worked example",
+        "role": "worked_example",
+        "body": "How many 176 Ω resistors in parallel are needed to carry 5 A on a 220 V line?\nStep 1. The combination must have R = V/I = 220 / 5 = 44 Ω.\nStep 2. For n equal resistors in parallel, 1/R_p = n/176, so R_p = 176/n.\nStep 3. 176/n = 44 ⇒ n = 176/44 = 4.\nFour 176 Ω resistors in parallel share the 220 V and together pass 5 A. That is the two-path diagram with four branches instead of two."
+      },
+      {
+        "title": "Practice Questions",
+        "role": "practice_question",
+        "body": "1. Why does a torch stay dark when its switch is open?\nAnswer: An open switch breaks the closed path. Electric current needs a complete circuit from the cell, through the bulb, and back. No closed path means no current, so the filament stays cold and dark.\n\n2. A 3 V cell drives 0.50 A through a bulb. Find the resistance of the bulb.\nAnswer: Ohm's law: R = V/I = 3.0 / 0.50 = 6.0 Ω. The filament opposes current with 6 ohm of resistance at that temperature.\n\n3. Two 4 Ω resistors are joined in series. What is the equivalent resistance?\nAnswer: In series the same current flows through each resistor, so R_s = 4 + 4 = 8 Ω."
+      },
+      {
+        "title": "Exam Questions",
+        "role": "exam_question",
+        "body": "1. On what factors does the resistance of a conductor depend?\nAnswer: Resistance of a conductor depends on its length (R increases with length), area of cross-section (R decreases when area increases), and the material (resistivity). Temperature also changes resistance for most metals.\n\n2. Will current flow more easily through a thick wire or a thin wire of the same material and length? Give the reason.\nAnswer: Current flows more easily through the thick wire. A larger cross-section area lowers resistance, so for the same potential difference the current I = V/R is larger.\n\n3. An electric motor takes 5 A from a 220 V line. Determine the power of the motor.\nAnswer: P = VI = 220 × 5 = 1100 W. The motor converts 1100 joules of electrical energy each second."
+      },
+      {
+        "title": "HOTS Questions",
+        "role": "hots_question",
+        "body": "1. Why is a fuse always connected in series in a household circuit? What would happen if it were connected in parallel with the appliance?\nAnswer: The fuse must carry the full current of the load so that an overload melts it and opens the path. In parallel, most of the current would bypass the fuse through the appliance, so the fuse would not blow and the wiring could overheat.\n\n2. Cheap fairy lights often go dark when one bulb fails, but a ceiling fan and a lamp in the same room can still work if one is off. Explain using series and parallel combination.\nAnswer: Fairy lights are usually a series string: one broken filament opens the only path, so current stops everywhere. The fan and lamp are in parallel: each has its own path from the supply, so switching one off does not break the other path."
+      },
+      {
+        "title": "What you have learnt",
+        "role": "summary",
+        "body": "• The labelled loop is a closed circuit; an open switch stops current.\n• Electric current is the rate of flow of charge; the ammeter reads it.\n• Potential difference is work per unit charge; the cell provides it.\n• Resistance is the zigzag that opposes current; Ohm's law is V = IR.\n• Series is one path (resistances add). Parallel is two paths (voltages equal).\n• Power P = VI lights the bulb; 1 kWh = 3.6 × 10^6 J.\n• A fuse in series uses heating as a safety break."
+      },
+      {
+        "title": "If the torch stays dark",
+        "role": "reflection",
+        "body": "On the open-and-closed diagram, point to the lifted switch. Say in one sentence why the left bulb is dark and the right bulb can glow."
+      },
+      {
+        "title": "Common misconceptions",
+        "role": "common_misconception",
+        "body": "The ammeter on the return wire reads the same current as the leaving wire — charge is not used up. Thicker is easier, not harder. Parallel keeps other branches alive. A fuse drawn as a side branch (parallel) would not carry the fault current."
+      }
+    ]
   }
 }

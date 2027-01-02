@@ -12,10 +12,10 @@ _SUBJECT_MARKERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("chemistry", ("chemistry", "chemical", "mole", "reaction", "acid", "base", "organic")),
     ("physics", ("physics", "force", "motion", "velocity", "optics", "electricity", "magnet")),
     ("biology", ("biology", "cell", "photosynthesis", "organism", "tissue", "enzyme", "ecology")),
-    ("mathematics", ("mathematics", "maths", "algebra", "geometry", "calculus", "equation", "trigonometry")),
+    ("mathematics", ("mathematics", "maths", "algebra", "geometry", "calculus", "equation", "trigonometry", "fraction", "numerator", "denominator", "integer", "decimal", "polynomial", "percentage")),
     ("computer_science", ("computer science", "programming", "python", "algorithm", "coding", "software")),
-    ("english", ("english", "grammar", "comprehension", "literature", "essay writing", "poetry")),
-    ("history", ("history", "civilisation", "civilization", "empire", "revolution", "ancient")),
+    ("english", ("english", "grammar", "comprehension", "literature", "essay writing", "poetry", "noun", "verb", "adjective", "adverb", "tense", "stanza", "prose")),
+    ("history", ("history", "civilisation", "civilization", "empire", "revolution", "ancient", "dynasty", "kingdom", "mughal")),
     ("geography", ("geography", "climate", "map", "latitude", "longitude", "rainfall")),
     ("civics", ("civics", "constitution", "democracy", "citizenship", "parliament")),
     ("economics", ("economics", "gdp", "inflation", "market", "demand", "supply")),
@@ -38,6 +38,37 @@ _ALIAS = {
     "evs": "environmental_science",
     "sst": "social_science",
 }
+
+
+def detect_subject_from_text(
+    text: str = "",
+    *,
+    filename: str = "",
+    topic: str = "",
+) -> SubjectDetection:
+    """Detect subject from an uploaded chapter — filename, title, and source prose."""
+    blob = f"{filename} {topic} {str(text or '')[:12000]}".lower()
+    scores: dict[str, int] = {}
+    for subject_key, markers in _SUBJECT_MARKERS:
+        hit = sum(1 for marker in markers if re.search(rf"\b{re.escape(marker)}\b", blob))
+        if hit:
+            scores[subject_key] = hit
+    if not scores:
+        return SubjectDetection(
+            subject_key="general",
+            confidence=0.2,
+            provenance="upload_no_marker",
+            candidates=[],
+        )
+    ranked = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
+    best_key, best_score = ranked[0]
+    return SubjectDetection(
+        subject_key=best_key,
+        confidence=min(0.95, 0.4 + 0.1 * best_score),
+        provenance="upload_keyword",
+        candidates=[k for k, _ in ranked[:5]],
+        evidence={"scores": dict(ranked[:8])},
+    )
 
 
 def detect_subject_from_uli(uli: Any) -> SubjectDetection:

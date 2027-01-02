@@ -33,7 +33,7 @@ try:
     # Heavy VLIE / generator imports are deferred until Generate is clicked so
     # Streamlit Cloud can paint the dashboard even if optional STEM deps are absent.
     _startup_stage = "analytics"
-    from analytics_engine import build_analytics_report
+    from analytics_engine import build_analytics_report, enrich_lesson_identity
     _startup_stage = "document export"
     from docx_exporter import build_zip_bundle
     _startup_stage = "document ingestion"
@@ -150,6 +150,28 @@ def apply_lesson(name: str, text: str, source_envelope: dict | None = None) -> N
     st.session_state.analytics = build_analytics_report(
         text, source_name=" ".join(h for h in grade_hints if h)
     )
+    # Gold Master forks compose on upload — no LLM key required.
+    # Electricity uses the locked claim board; every other chapter uses LCE.
+    try:
+        from engines.lesson_composition_engine.composer import compose_gold_from_upload
+
+        gold = compose_gold_from_upload(
+            text,
+            topic="",
+            filename=name,
+            source_envelope=source_envelope,
+        )
+        if gold:
+            st.session_state.adaptations = gold
+            gm = gold.get("_gold_master") or {}
+            st.session_state.analytics = enrich_lesson_identity(
+                st.session_state.analytics,
+                topic=str(gm.get("topic") or ""),
+                subject=str(gm.get("subject") or ""),
+                filename=name,
+            )
+    except Exception:
+        logger.exception("Gold Master could not be composed from this upload")
     close_workspace()
 
 
@@ -192,7 +214,16 @@ def handle_file_upload(uploaded_file) -> None:
         return
     st.session_state._processed_upload_key = fingerprint
     apply_lesson(uploaded_file.name, text, envelope.to_dict())
-    st.success(f"Loaded: **{uploaded_file.name}** ({len(text):,} characters)")
+    packed = st.session_state.get("adaptations")
+    if isinstance(packed, dict) and packed.get("standard") and packed.get("visual"):
+        label = "Electricity Gold Master" if packed.get("_electricity_gold_master") else "Gold Master"
+        st.success(
+            f"Loaded: **{uploaded_file.name}** — {label} is ready. "
+            "Open Mainstream, Visual, Dyslexia Smart, or English Language Support. "
+            "You do not need Generate."
+        )
+    else:
+        st.success(f"Loaded: **{uploaded_file.name}** ({len(text):,} characters)")
 
 
 def ensure_sample_lesson_exists() -> bool:
@@ -225,7 +256,14 @@ def load_sample_lesson() -> None:
         return
     st.session_state._processed_upload_key = f"{SAMPLE_LESSON_PATH.name}:sample"
     apply_lesson(SAMPLE_LESSON_PATH.name, text, envelope.to_dict())
-    st.success(f"Loaded: **{SAMPLE_LESSON_PATH.name}** ({len(text):,} characters)")
+    packed = st.session_state.get("adaptations")
+    if isinstance(packed, dict) and packed.get("standard") and packed.get("visual"):
+        st.success(
+            f"Loaded: **{SAMPLE_LESSON_PATH.name}** — Gold Master is ready. "
+            "Open Mainstream, Visual, Dyslexia Smart, or English Language Support. You do not need Generate."
+        )
+    else:
+        st.success(f"Loaded: **{SAMPLE_LESSON_PATH.name}** ({len(text):,} characters)")
 
 
 def run_generation() -> None:
@@ -277,6 +315,33 @@ def run_generation() -> None:
                 st.session_state.adaptations.setdefault("_meta", {})[
                     "pipeline_result"
                 ] = result_envelope
+                try:
+                    from engines.lesson_composition_engine.composer import (
+                        compose_gold_from_upload,
+                    )
+
+                    gold = compose_gold_from_upload(
+                        st.session_state.lesson_text,
+                        topic="",
+                        filename=str(st.session_state.get("upload_name") or ""),
+                        source_envelope=st.session_state.get("source_envelope"),
+                    )
+                    if gold:
+                        for key in (
+                            "standard",
+                            "visual",
+                            "ld",
+                            "ell",
+                            "_gold_master",
+                            "_electricity_gold_master",
+                            "_gold_practice",
+                            "_lesson_wall",
+                            "_canonical",
+                        ):
+                            if gold.get(key) is not None:
+                                st.session_state.adaptations[key] = gold[key]
+                except Exception:
+                    logger.exception("Gold Master could not be re-stamped after Generate")
             st.session_state.vlie_package = vlie_result.get("package")
             st.session_state.vlie_run_id = vlie_result.get("run_id")
             st.session_state.quality = quality_report(st.session_state.adaptations)
@@ -529,7 +594,16 @@ def render_dashboard() -> None:
 
     if st.session_state.lesson_text:
         st.markdown('<div class="workspace-card">', unsafe_allow_html=True)
-        st.subheader("3. Generate Adaptations")
+        if isinstance(st.session_state.adaptations, dict) and st.session_state.adaptations.get(
+            "standard"
+        ):
+            st.subheader("3. Gold Master is ready")
+            st.caption(
+                "Mainstream, Visual, Dyslexia Smart, and English Language Support are already composed from this upload. "
+                "Each version is a different educational experience. Open them in step 4. Generate is optional if you want the rest of the set with an API key."
+            )
+        else:
+            st.subheader("3. Generate Adaptations")
         col_generate, col_clear = st.columns([2, 1])
         with col_generate:
             can_generate = bool(

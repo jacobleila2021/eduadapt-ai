@@ -122,13 +122,18 @@ def render_pill_navigation() -> None:
 
 
 def render_analytics_panel(analytics: dict) -> None:
+    subject = str(analytics.get("subject") or "—")
+    lesson = str(analytics.get("lesson_name") or "—")
+    grade = str(
+        analytics.get("grade") or analytics.get("reading_level") or "—"
+    )
     col1, col2, col3 = st.columns(3)
     with col1:
         st.markdown(
             f"""
             <div class="metric-card">
-                <h4>Lesson Complexity</h4>
-                <p>{analytics['complexity_score']}/100</p>
+                <h4>Subject</h4>
+                <p>{subject}</p>
             </div>
             """,
             unsafe_allow_html=True,
@@ -137,8 +142,8 @@ def render_analytics_panel(analytics: dict) -> None:
         st.markdown(
             f"""
             <div class="metric-card">
-                <h4>Reading Level</h4>
-                <p>{analytics['reading_level']}</p>
+                <h4>Lesson</h4>
+                <p>{lesson}</p>
             </div>
             """,
             unsafe_allow_html=True,
@@ -147,8 +152,8 @@ def render_analytics_panel(analytics: dict) -> None:
         st.markdown(
             f"""
             <div class="metric-card">
-                <h4>Objectives</h4>
-                <p>{analytics['objective_count']}</p>
+                <h4>Grade</h4>
+                <p>{grade}</p>
             </div>
             """,
             unsafe_allow_html=True,

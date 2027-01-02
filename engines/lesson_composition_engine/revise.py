@@ -165,12 +165,31 @@ def apply_publisher_quality_excellence(
     editorial = review_package_editorial(working, board=board)
     topic = str(board.get("topic") or clg.get("topic") or "Lesson")
 
+    def _gold_pages(pkg: Mapping[str, Any]) -> dict[str, Any]:
+        locked: dict[str, Any] = {}
+        for k, v in pkg.items():
+            if not isinstance(v, dict):
+                continue
+            lce = v.get("lce") if isinstance(v.get("lce"), dict) else {}
+            if lce.get("gold_master") or lce.get("gold_master_fork"):
+                locked[k] = v
+        return locked
+
+    def _restore_gold(pkg: dict[str, Any], locked: Mapping[str, Any]) -> dict[str, Any]:
+        out = dict(pkg)
+        out.update(locked)
+        return out
+
     def _pmes_transform(pkg: dict[str, Any]) -> dict[str, Any]:
         from engines.lesson_composition_engine.pmes import run_pmes
 
+        locked = _gold_pages(pkg)
         cleared: dict[str, Any] = {}
         for k, v in pkg.items():
             if k.startswith("_") or not isinstance(v, dict) or k in {"vocabulary", "worksheet"}:
+                cleared[k] = v
+                continue
+            if k in locked:
                 cleared[k] = v
                 continue
             cleared[k] = clarity_edit_adaptation(dict(v), topic=topic)
@@ -179,8 +198,10 @@ def apply_publisher_quality_excellence(
         for k, v in list(result.items()):
             if k.startswith("_") or not isinstance(v, dict) or k in {"vocabulary", "worksheet"}:
                 continue
+            if k in locked:
+                continue
             result[k] = clarity_edit_adaptation(dict(v), topic=topic)
-        return result
+        return _restore_gold(result, locked)
 
     working, pmes_gate = apply_if_improves("PMES", working, _pmes_transform)
     contribution_log.append(pmes_gate)
@@ -203,10 +224,11 @@ def apply_publisher_quality_excellence(
         from peec import apply_peec
 
         def _peec(pkg: dict[str, Any]) -> dict[str, Any]:
+            locked = _gold_pages(pkg)
             out = apply_peec(
                 pkg, board=board, pmes_report=publisher_review, write_reports=False, max_passes=1
             )
-            return out.get("adaptations") or pkg
+            return _restore_gold(out.get("adaptations") or pkg, locked)
 
         working, peec_gate = apply_if_improves("PEEC", working, _peec)
         contribution_log.append(peec_gate)
@@ -232,8 +254,9 @@ def apply_publisher_quality_excellence(
         from epp import apply_epp
 
         def _epp(pkg: dict[str, Any]) -> dict[str, Any]:
+            locked = _gold_pages(pkg)
             out = apply_epp(pkg, board=board)
-            return out.get("adaptations") or pkg
+            return _restore_gold(out.get("adaptations") or pkg, locked)
 
         working, epp_gate = apply_if_improves("EPP", working, _epp)
         contribution_log.append(epp_gate)

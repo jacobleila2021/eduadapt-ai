@@ -392,6 +392,11 @@ def build_lesson_intelligence_board(
     except Exception:
         board["teaching_bank"] = []
         board["thin_source"] = False
+    from engines.lesson_composition_engine.electricity_gold_master import (
+        merge_locked_board_if_electricity,
+    )
+
+    board = merge_locked_board_if_electricity(board)
     return board
 
 

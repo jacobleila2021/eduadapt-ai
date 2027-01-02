@@ -164,6 +164,25 @@ def build_narration(content: Any, spec_id: str) -> str:
             out.append(sent)
             return True
 
+        lce = parsed.get("lce") if isinstance(parsed.get("lce"), dict) else {}
+        if spec_id in {"ld", "dyslexia"} and lce.get("audio_same_sentences"):
+            for section in parsed.get("sections") or []:
+                if not isinstance(section, dict):
+                    continue
+                role = str(section.get("role") or "")
+                if role in {"practice_question", "exam_question", "hots_question"}:
+                    continue
+                spoken = _clean_for_speech(
+                    str(section.get("speech") or section.get("body") or "")
+                )
+                spoken = re.sub(r"(?i)\n?say it back:.*", "", spoken).strip()
+                if not spoken:
+                    continue
+                for sent in split_sentences(spoken):
+                    _accept(sent)
+            if out:
+                return " ".join(out)
+
         # Prefer Lesson Wall — same square-tab content the learner sees and studies.
         wall = parsed.get("lesson_wall") if isinstance(parsed.get("lesson_wall"), list) else []
         if wall:

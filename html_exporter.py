@@ -207,6 +207,21 @@ def export_lesson_html(data: Any, title: str) -> str:
             parts.append(
                 f'<div class="big-idea section-box">💡 Big Idea: {html.escape(lesson["big_idea"])}</div>'
             )
+        try:
+            from svg_sanitizer import sanitize_svg
+
+            pkg = lesson.get("diagram_package") if isinstance(lesson.get("diagram_package"), dict) else {}
+            svg = sanitize_svg(str(pkg.get("svg") or lesson.get("svg_diagram") or ""))
+            if svg.startswith("<svg"):
+                parts.append(f'<div class="concept-map">{svg}</div>')
+                caption = str(pkg.get("caption") or "").strip()
+                if caption:
+                    parts.append(
+                        f'<p style="text-align:center;color:#374151;font-size:0.95rem">'
+                        f"{html.escape(caption)}</p>"
+                    )
+        except Exception:
+            pass
         for section in lesson.get("sections") or []:
             if not isinstance(section, dict):
                 parts.append(f"<p>{html.escape(str(section))}</p>")
