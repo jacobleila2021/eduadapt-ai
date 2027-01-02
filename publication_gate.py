@@ -91,9 +91,25 @@ def publication_block_reason(
                 fid = adaptations.get("_content_fidelity") if isinstance(adaptations, dict) else {}
                 gold = adaptations.get("_gold_master") if isinstance(adaptations, dict) else None
                 # Repair-first: Gold Master and already-scrubbed classroom packages
-                # must stay open. Thin-wall confidence is polish, not a lockout.
+                # stay open for thin-wall polish. Authoring chrome and unverified
+                # STEM still lock out if they survive the repair.
                 repaired = isinstance(fid, dict) and fid.get("applied")
-                if gold or repaired:
+                hard_chrome = (
+                    "Authoring chrome" in confidence_reason
+                    or "Unverified" in confidence_reason
+                )
+                soft_wall = any(
+                    marker in confidence_reason
+                    for marker in (
+                        "Lesson Wall is too thin",
+                        "missing the shared Lesson Wall",
+                        "does not match the Master wall",
+                        "recycles the same teaching sentence",
+                    )
+                )
+                if hard_chrome:
+                    return confidence_reason
+                if (gold or repaired) and soft_wall:
                     pass
                 else:
                     return confidence_reason
